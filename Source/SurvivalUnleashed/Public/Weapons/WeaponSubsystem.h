@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "UI/UpgradeCard.h"
+#include "UI/UpgradeCard.h"            // FUpgradeCardInfo
 #include "WeaponSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeaponsUI, EWeaponCategory, Category, int, Level);
@@ -19,6 +19,8 @@ enum class EWeaponUpgradeStatus : uint8
 };
 
 class AUC_Player;
+class AEnemyBase;
+class UHordeSubsystem;
 
 USTRUCT(BlueprintType)
 struct FWeaponCreateParams
@@ -32,6 +34,12 @@ struct FWeaponCreateParams
 	UPROPERTY(EditAnywhere) bool bStartWeapon;
 };
 
+struct FNearbyPlayer
+{
+	TArray<AEnemyBase*> Nearby;
+	TArray<int32> Priority;
+};
+
 /**
  *
  */
@@ -40,8 +48,13 @@ class SURVIVALUNLEASHED_API UWeaponSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
+	uint64 LastFrame = 0;
+	int32 WeaponIDAccum = 0;
+	float LastMaxRange = 0.f;
+	UHordeSubsystem* Horde;
 	UWeaponDatabase* Database;
-	TMap<TTuple<EWeaponCategory, int32>, TObjectPtr<UWeaponData>> WeaponDataCache;
+	TArray<int32> PriorityTemplate;
+	TMap<AUC_Player*, FNearbyPlayer> NearbyEnemies;
 
 	EWeaponUpgradeStatus CreateWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
 	EWeaponUpgradeStatus UpgradeWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, TWeakObjectPtr<UChildActorComponent> WeaponComponent, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
@@ -59,4 +72,5 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weapon") FUpgradeCardInfo GetWeaponInfo(EWeaponCategory Category, int32 UpgradeLevel);
 	UFUNCTION(BlueprintCallable, Category = "Weapon") void GetAvailableUpgrades(const TArray<FOwnedWeapon>& OwnedWeapons, const TMap<EPlayerStats, int32>& OwnedStats, TArray<FUpgradeOffer>& OutEvolutions);
 	UFUNCTION(BlueprintCallable, Category = "Weapon") EWeaponUpgradeStatus SetWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
+	UFUNCTION(BlueprintCallable, Category = "Weapon") AEnemyBase* GetEnemyNearPlayer(AUC_Player* Player, float MaxRange, int32 WeaponID);
 };

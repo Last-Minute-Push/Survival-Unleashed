@@ -5,18 +5,40 @@
 #include "Framework/UGI_SUGameInstance.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Weapons/BaseWeapon.h"
+#include "Enemies/HordeSubsystem.h"
+#include "Weapons/WeaponDatabase.h"
+#include "Enemies/EnemyBase.h"
 #include "Actor/UC_Player.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogWeaponSubsystem, Log, All);
 
 void UWeaponSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
-	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(InWorld.GetGameInstance()))
+	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(InWorld.GetGameInstance());
+	if (!GI)
 	{
-		if (UWeaponDatabase* DB = GI->GetWeaponDatabase())
-		{
-			Database = DB;
-		}
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve UGI_SUGameInstance!"));
+		return;
+	}
+	UWeaponDatabase* DB = GI->GetWeaponDatabase();
+	if (!DB)
+	{
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve Weapon Database!"));
+		return;
+	}
+	Database = DB;
+
+	UHordeSubsystem* H = GetWorld()->GetSubsystem<UHordeSubsystem>();
+	if (!H)
+	{
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve Horde Subsystem!"));
+		return;
+	}
+	Horde = H;
+
+	for (int I = int(EWeaponCategory::E_Count) - 1; I >= 0; --I)
+	{
+		PriorityTemplate.Add(-1);
 	}
 }
 
@@ -381,4 +403,42 @@ EWeaponUpgradeStatus UWeaponSubsystem::CreateWeapon(FWeaponCreateParams& Params,
 	}
 
 	return EWeaponUpgradeStatus::E_Success;
+}
+
+AEnemyBase* UWeaponSubsystem::GetEnemyNearPlayer(AUC_Player* Player, float MaxRange, int32 WeaponID)
+{
+	if (!IsValid(Player) || WeaponID < 0) return nullptr;
+
+	FNearbyPlayer* Found = NearbyEnemies.Find(Player);
+	if (!Found)
+	{
+		FNearbyPlayer NP;
+		NP.Priority = PriorityTemplate;
+		Found = &NearbyEnemies.Emplace(Player, NP);
+	}
+
+	bool bCanRun = false;
+	if (LastFrame != GFrameCounter)
+	{
+		LastFrame = GFrameCounter;
+		bCanRun = true;
+	}
+	if (LastMaxRange < MaxRange)
+	{
+		LastMaxRange = MaxRange;
+		bCanRun = true;
+	}
+
+	if (bCanRun)
+	{
+		Horde->GetNearestEnemies(Player->GetActorLocation(), LastMaxRange, INT32_MAX, Found->Nearby);
+	}
+
+	int32 Idx = Found->Priority[WeaponID];
+	if (Idx < 0)
+	{
+		Idx = Found->Priority[WeaponID] = WeaponIDAccum++;
+	}
+
+	return Found->Nearby[FMath::Min(Idx, Found->Nearby.Num() - 1)];
 }

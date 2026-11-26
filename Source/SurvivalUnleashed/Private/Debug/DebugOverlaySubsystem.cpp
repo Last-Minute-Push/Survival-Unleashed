@@ -189,6 +189,9 @@ void UDebugOverlaySubsystem::AttachGeneralValues()
 
 	AttachToOverlay("General", "Performance and Balance", "Frame Time",
 		FOnOverlayUpdateFloat::CreateUFunction(this, "GetFTime"));
+
+	AttachToOverlay("General", "Performance and Balance", "Frame Count",
+		FOnOverlayUpdateInt32::CreateUFunction(this, "GetFrameCounter"));
 #endif
 }
 
