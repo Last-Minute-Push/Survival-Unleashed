@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Actor/UC_Player.h"           // Function inlining
 #include "UI/UpgradeCard.h"            // FUpgradeCardInfo
 #include "WeaponSubsystem.generated.h"
 
@@ -18,8 +19,8 @@ enum class EWeaponUpgradeStatus : uint8
 	E_Error      UMETA(DisplayName = "Error")
 };
 
-class AUC_Player;
 class AEnemyBase;
+class ABaseWeapon;
 class UHordeSubsystem;
 
 USTRUCT(BlueprintType)
@@ -36,8 +37,22 @@ struct FWeaponCreateParams
 
 struct FNearbyPlayer
 {
-	TArray<AEnemyBase*> Nearby;
-	TArray<int32> Priority;
+	TArray<const AEnemyBase*> Nearby;
+
+	// Priority idx: WeaponID
+	// Priority.Key: Aim priority for weapon
+	// Priority.Value: Weapon associated to the WeaponID
+	TArray<TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>> Priority;
+};
+
+struct FAimPriority
+{
+	int32 WeaponID;
+	float MaxRange;
+	TWeakObjectPtr<const AUC_Player> Player;
+
+	bool bFillToCount; // Only used for retrieveing multiple enemies
+	int32 EnemyCount;  // Only used for retrieveing multiple enemies
 };
 
 /**
@@ -49,15 +64,16 @@ class SURVIVALUNLEASHED_API UWeaponSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 	uint64 LastFrame = 0;
-	int32 WeaponIDAccum = 0;
 	float LastMaxRange = 0.f;
-	UHordeSubsystem* Horde;
-	UWeaponDatabase* Database;
-	TArray<int32> PriorityTemplate;
-	TMap<AUC_Player*, FNearbyPlayer> NearbyEnemies;
+	UHordeSubsystem* Horde = nullptr;
+	UWeaponDatabase* Database = nullptr;
+	TMap<const AUC_Player*, FNearbyPlayer> NearbyEnemies;
 
-	EWeaponUpgradeStatus CreateWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
+	EWeaponUpgradeStatus CreateWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, int32 WeaponID, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
 	EWeaponUpgradeStatus UpgradeWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, TWeakObjectPtr<UChildActorComponent> WeaponComponent, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
+	void UpdateAimPriority(const AUC_Player* Player, FNearbyPlayer* LastNearby);
+	void SetAimPriority(const AUC_Player* Player, const ABaseWeapon* Weapon);
+	bool GetNearestEnemies(const FAimPriority& Params, FNearbyPlayer* LastNearby);
 	void PlayWeaponPickUpSFX();
 	void PlayUpgradeSFX();
 public:
@@ -66,11 +82,14 @@ public:
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 
-	UFUNCTION(BlueprintCallable, Category = "Tests") void WeaponSubsystemTest(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") bool GetCategoryUpgrades(EWeaponCategory Category, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") int32 GetCategoryUpgradeSize(EWeaponCategory Category);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") FUpgradeCardInfo GetWeaponInfo(EWeaponCategory Category, int32 UpgradeLevel);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") void GetAvailableUpgrades(const TArray<FOwnedWeapon>& OwnedWeapons, const TMap<EPlayerStats, int32>& OwnedStats, TArray<FUpgradeOffer>& OutEvolutions);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") EWeaponUpgradeStatus SetWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
-	UFUNCTION(BlueprintCallable, Category = "Weapon") AEnemyBase* GetEnemyNearPlayer(AUC_Player* Player, float MaxRange, int32 WeaponID);
+	void WeaponSubsystemTest(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
+	bool GetCategoryUpgrades(EWeaponCategory Category, TArray<TSubclassOf<ABaseWeapon>>& Upgrades);
+	int32 GetCategoryUpgradeSize(EWeaponCategory Category);
+	void GetAvailableUpgrades(const TArray<FOwnedWeapon>& OwnedWeapons, const TMap<EPlayerStats, int32>& OwnedStats, TArray<FUpgradeOffer>& OutEvolutions);
+	EWeaponUpgradeStatus SetWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
+	UFUNCTION(BlueprintCallable, Category = "Upgrade") FUpgradeCardInfo GetWeaponInfo(EWeaponCategory Category, int32 UpgradeLevel);
+
+	void UpdateAimPriority(const AUC_Player* Player, int32 NotUsed = 0);
+	bool GetNearestEnemies(const FAimPriority& Params, TArray<const AEnemyBase*>& OutEnemies);
+	const AEnemyBase* GetEnemyNearPlayer(const FAimPriority& Params);
 };

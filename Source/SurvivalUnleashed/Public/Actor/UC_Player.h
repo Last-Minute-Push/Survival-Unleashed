@@ -68,7 +68,7 @@ public:
 	UCapsuleComponent* GetCapsuleComponent();
 	USphereComponent* GetRadiusComponent();
 
-	UPlayerStatsComponent* GetPlayerStatsComp();
+	UPlayerStatsComponent* GetPlayerStatsComp() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Stats")
 	inline float GetLifeStealHealAmount() const { return LifeStealHeal; }

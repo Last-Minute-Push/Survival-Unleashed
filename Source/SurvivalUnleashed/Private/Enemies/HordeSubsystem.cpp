@@ -68,7 +68,7 @@ void UHordeSubsystem::DrawDebugGrid() const
 #endif
 }
 
-void UHordeSubsystem::GetNeighbors(const FVector& Location, float Radius, TArray<AEnemyBase*>& OutNeighbors) const
+void UHordeSubsystem::GetNeighbors(const FVector& Location, float Radius, TArray<const AEnemyBase*>& OutNeighbors) const
 {
 	OutNeighbors.Reset();
 
@@ -94,7 +94,7 @@ void UHordeSubsystem::GetNeighbors(const FVector& Location, float Radius, TArray
 	}
 }
 
-AEnemyBase* UHordeSubsystem::FindNearestEnemy(const FVector& Location, float MaxRange) const
+const AEnemyBase* UHordeSubsystem::FindNearestEnemy(const FVector& Location, float MaxRange) const
 {
 	const FIntPoint Center = ToCell(Location);
 	const int32 MaxRing = FMath::CeilToInt(MaxRange / CellSize);
@@ -148,13 +148,13 @@ AEnemyBase* UHordeSubsystem::FindNearestEnemy(const FVector& Location, float Max
 	return Best;
 }
 
-void UHordeSubsystem::GetEnemiesInRadius(const FVector& Location, float Radius, TArray<AEnemyBase*>& OutEnemies) const
+void UHordeSubsystem::GetEnemiesInRadius(const FVector& Location, float Radius, TArray<const AEnemyBase*>& OutEnemies) const
 {
 	GetNeighbors(Location, Radius, OutEnemies);
 	OutEnemies.RemoveAllSwap([](const AEnemyBase* Enemy) { return !IsTargetable(Enemy); });
 }
 
-void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange, int32 Count, TArray<AEnemyBase*>& OutEnemies) const
+void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange, TArray<const AEnemyBase*>& OutEnemies) const
 {
 	GetEnemiesInRadius(Location, MaxRange, OutEnemies);
 
@@ -162,11 +162,6 @@ void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange,
 		{
 			return FVector::DistSquared2D(A.GetActorLocation(), Location) < FVector::DistSquared2D(B.GetActorLocation(), Location);
 		});
-
-	if (OutEnemies.Num() > Count)
-	{
-		OutEnemies.SetNum(FMath::Max(Count, 0), EAllowShrinking::No);
-	}
 }
 
 bool UHordeSubsystem::IsTargetable(const AEnemyBase* Enemy)

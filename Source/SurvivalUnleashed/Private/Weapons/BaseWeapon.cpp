@@ -6,6 +6,7 @@
 #include "Engine/DamageEvents.h"
 #include "Enemies/EnemyBase.h"
 #include "Actor/UC_Player.h"
+#include "Weapons/WeaponSubsystem.h"
 #include "Utility/PlayerStatsComponent.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
@@ -39,6 +40,12 @@ void ABaseWeapon::BeginPlay()
 	{
 		Type = Data->WeaponType;
 	}
+
+	if (UWeaponSubsystem* WSS = GetWorld()->GetSubsystem<UWeaponSubsystem>())
+	{
+		WeaponSystem = WSS;
+	}
+	else UE_LOG(LogBaseWeapon, Error, TEXT("Failed to retrieve Weapon Subsystem!"));
 
 #if UE_WITH_CHEAT_MANAGER
 	if (UDebugOverlaySubsystem* Ovl = GetWorld()->GetSubsystem<UDebugOverlaySubsystem>())
@@ -156,4 +163,46 @@ void ABaseWeapon::PlayerLifeSteal(float Damage)
 			}
 		}
 	}
+}
+
+bool ABaseWeapon::FaceNearestEnemy(USceneComponent* ToRotate, AActor* WeaponParent,
+	              float ProjectileReach, bool bFlipRotation, bool bForce)
+{
+	if (!IsValid(ToRotate) || !IsValid(WeaponParent))
+	{
+		return false;
+	}
+
+	FAimPriority Aim;
+	Aim.MaxRange = ProjectileReach;
+	Aim.Player = Parent;
+	Aim.WeaponID = GetWeaponID();
+	const AEnemyBase* Nearest = WeaponSystem->GetEnemyNearPlayer(Aim);
+
+	if (!Nearest)
+	{
+		return false;
+	}
+
+	// We create a normalized directional vector
+	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();
+
+	if (Direction.IsNearlyZero())
+	{
+		return false;
+	}
+
+	// We then find the angle in the directional vector and apply the rotation to the component
+	if (bForce)
+	{
+		Direction.Yaw += bFlipRotation ? 90.f : -90.f;
+		ToRotate->SetWorldRotation(Direction);
+	}
+	else
+	{
+		// maybe rotate it gradually (using add and not set) instead of instantly snapping into position?
+		// linearly slowing down the rotation speed would look even fancier...
+	}
+
+	return true;
 }

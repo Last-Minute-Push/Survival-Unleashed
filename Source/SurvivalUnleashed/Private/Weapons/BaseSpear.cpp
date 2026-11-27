@@ -75,7 +75,7 @@ void ABaseSpear::Tick(float DeltaTime)
 	// We only aim while we're not thrusting
 	if (bIsAiming)
 	{
-		ABaseBowToGun::FaceNearestEnemy(Pivot, Horde, (AActor*)Parent, Range, true/*, false*/);
+		FaceNearestEnemy(Pivot, (AActor*)Parent, Range, true/*, false*/);
 		return;
 	}
 
@@ -125,7 +125,7 @@ void ABaseSpear::Retreat()
 
 void ABaseSpear::EndCycle()
 {
-	HitActors.Empty();
+	HitActors.Reset();
 
 	bIsAiming = true;
 	bIsThrusting = true;
@@ -154,7 +154,7 @@ void ABaseSpear::StartWeapon()
 
 void ABaseSpear::StopWeapon()
 {
-	HitActors.Empty();
+	HitActors.Reset();
 	GetWorldTimerManager().ClearTimer(TThrustCooldown);
 
 	Super::StopWeapon();

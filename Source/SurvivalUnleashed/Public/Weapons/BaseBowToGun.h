@@ -28,8 +28,6 @@ public:
 
 	virtual void StartWeapon() override;
 	virtual void StopWeapon() override;
-	UFUNCTION(BlueprintCallable, Category = "Aiming") static bool FaceNearestEnemy(USceneComponent* ToRotate, UHordeSubsystem* Horde, AActor* WeaponParent, 
-		                                                                           float ProjectileReach, bool bFlipRotation = false, bool bForce = true);
 
 protected:
 	float Radius;    // Data->DistanceFromPlayer
@@ -41,8 +39,6 @@ protected:
 	float Speed;     // Data->AttackSpeed
 	float Pierce;    // Data->Pierce
 	FTimerHandle TFireCooldown, TAimDelay;
-
-	UPROPERTY(Transient) TObjectPtr<UHordeSubsystem> Horde;
 	UPROPERTY(VisibleAnywhere, Category = "Properties|ArrowMesh")  TObjectPtr<USkeletalMeshComponent> DisplayProjectile; // Mesh for the display arrow that appears before spawning the real moving projectile arrow
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|ArrowMesh") float ProjectileDisappearingHeight;                   // Height the arrow mesh will travel to "disappear"
 	

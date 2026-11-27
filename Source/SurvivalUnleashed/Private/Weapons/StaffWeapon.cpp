@@ -9,6 +9,7 @@
 #include "Utility/PlayerStatsComponent.h"
 #include "Framework/ObjectPoolSubsystem.h"
 #include "Debug/DebugOverlaySubsystem.h"
+#include "Weapons/WeaponSubsystem.h"
 #include "NiagaraFunctionLibrary.h"
 #include "DrawDebugHelpers.h"
 #include "TimerManager.h"
@@ -85,12 +86,18 @@ int32 AStaffWeapon::GetShotCount() const
 	return FMath::Max(Shots, 1);
 }
 
-void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<AEnemyBase*>& OutTargets) const
+void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets) const
 {
 	OutTargets.Reset();
 	if (UHordeSubsystem* Horde = GetWorld()->GetSubsystem<UHordeSubsystem>())
 	{
-		Horde->GetNearestEnemies(GetFireOrigin(), Range, Count, OutTargets);
+		FAimPriority Aim;
+		Aim.bFillToCount = false;
+		Aim.EnemyCount = Count;
+		Aim.MaxRange = Range;
+		Aim.Player = Parent;
+		Aim.WeaponID = GetWeaponID();
+		WeaponSystem->GetNearestEnemies(Aim, OutTargets);
 	}
 }
 
@@ -121,7 +128,7 @@ void AStaffWeapon::Attack()
 	}
 
 	const int32 Shots = GetShotCount();
-	TArray<AEnemyBase*> Targets;
+	TArray<const AEnemyBase*> Targets;
 	FindTargets(Shots, SD->ProjectileRange, Targets);
 	if (Targets.IsEmpty())
 	{
@@ -137,7 +144,7 @@ void AStaffWeapon::Attack()
 	for (int32 i = 0; i < Shots; ++i)
 	{
 		// One shot per target, nearest first. Extra shots fan out around the targets, alternating sides.
-		AEnemyBase* Target = Targets[i % Targets.Num()];
+		const AEnemyBase* Target = Targets[i % Targets.Num()];
 		const FVector TargetLocation = Target->GetActorLocation();
 
 		FVector Direction = (TargetLocation - Origin).GetSafeNormal2D();
@@ -175,15 +182,15 @@ void AStaffWeapon::OnProjectileHit(AActor* Projectile, AActor* Target)
 	}
 
 	// Explosion: everything in the radius, including the enemy that was hit
-	TArray<AEnemyBase*> Caught;
+	TArray<const AEnemyBase*> Caught;
 	if (UHordeSubsystem* Horde = GetWorld()->GetSubsystem<UHordeSubsystem>())
 	{
 		Horde->GetEnemiesInRadius(Center, SD->ExplosionRadius, Caught);
 	}
 	Caught.AddUnique(Enemy);
-	for (AEnemyBase* E : Caught)
+	for (const AEnemyBase* E : Caught)
 	{
-		HitEnemy(Projectile, E);
+		HitEnemy(Projectile, const_cast<AEnemyBase*>(E)); // safe to const_cast; never initialized as const
 	}
 
 #if ENABLE_DRAW_DEBUG

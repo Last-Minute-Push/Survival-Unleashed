@@ -24,6 +24,9 @@ public:
 	virtual void StartWeapon() override;
 	virtual void StopWeapon() override;
 
+	// Projectiles or zaps this attack: the level's count plus the Projectile Amount stat
+	virtual int32 GetShotCount() const override;
+
 protected:
 	// This level's damage through the shared weapon damage formula
 	virtual float GetHitDamage() const override;
@@ -34,11 +37,10 @@ protected:
 	// Damage, knockback, and this staff's status on one enemy
 	void HitEnemy(AActor* Source, AEnemyBase* Enemy);
 
-	// Projectiles or zaps this attack: the level's count plus the Projectile Amount stat
-	int32 GetShotCount() const;
+
 
 	// Up to Count nearest living enemies within Range of the player, nearest first
-	void FindTargets(int32 Count, float Range, TArray<AEnemyBase*>& OutTargets) const;
+	void FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets) const;
 
 	FVector GetFireOrigin() const;
 	const UStaffData* GetStaffData() const;
