@@ -27,7 +27,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerFocusUpEnd);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWeaponUpgrade, EWeaponCategory, Category);
 DECLARE_MULTICAST_DELEGATE(FOnDodged);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHitWindowStarted, float /*Duration*/);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FOnProjectileUpdate, AUC_Player*, /*Player*/ int32 /*ProjectileAmount*/)
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnProjectileUpdate, const AUC_Player*, /*Player*/ int32 /*ProjectileAmount*/)
 
 
 UENUM(BlueprintType)

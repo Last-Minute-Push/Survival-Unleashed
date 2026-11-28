@@ -482,7 +482,7 @@ bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, TArray<cons
 	int32 Idx = LastNearby->Priority[Params.WeaponID].Key % LastNearby->Nearby.Num();
 
 	// We add all enemies the weapon will prioritize
-	int32 Count = Params.EnemyCount + Idx;
+	const int32 Count = Params.EnemyCount + Idx;
 	if (Params.bFillToCount) // We'll determines if the array will be looped or contain duplicate enemies.
 	{
 		// Loops around the list until we fill the output.
@@ -495,7 +495,7 @@ bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, TArray<cons
 	{
 		// Retrieves until we either fill the output or reach the end of the list.
 		// Modulo initialized; still return something
-		for (Idx %= LastNearby->Nearby.Num(); Idx < Count || Idx < LastNearby->Nearby.Num(); ++Idx)
+		for (Idx %= LastNearby->Nearby.Num(); Idx < Count && Idx < LastNearby->Nearby.Num(); ++Idx)
 		{
 			OutEnemies.Add(LastNearby->Nearby[Idx]);
 		}
@@ -517,7 +517,7 @@ const AEnemyBase* UWeaponSubsystem::GetEnemyNearPlayer(const FAimPriority& Param
 	if (LastNearby->Nearby.IsEmpty()) return nullptr;
 
 	// We retrieve the weapon's aim priority
-	int32 Idx = LastNearby->Priority[Params.WeaponID].Key;
+	const int32 Idx = LastNearby->Priority[Params.WeaponID].Key;
 
 	// We return the weapon's aim priority to the weapon's aim priority.
 	// Modulo cycles around the list.

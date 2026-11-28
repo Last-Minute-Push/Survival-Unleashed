@@ -183,6 +183,7 @@ bool ABaseWeapon::FaceNearestEnemy(USceneComponent* ToRotate, AActor* WeaponPare
 	{
 		return false;
 	}
+	CurrentAimPriority = Nearest;
 
 	// We create a normalized directional vector
 	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();

@@ -88,8 +88,7 @@ public:
 	void GetAvailableUpgrades(const TArray<FOwnedWeapon>& OwnedWeapons, const TMap<EPlayerStats, int32>& OwnedStats, TArray<FUpgradeOffer>& OutEvolutions);
 	EWeaponUpgradeStatus SetWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
 	UFUNCTION(BlueprintCallable, Category = "Upgrade") FUpgradeCardInfo GetWeaponInfo(EWeaponCategory Category, int32 UpgradeLevel);
-
-	void UpdateAimPriority(const AUC_Player* Player, int32 NotUsed = 0);
+	UFUNCTION(BlueprintCallable, Category = "Aiming") void UpdateAimPriority(const AUC_Player* Player, int32 NotUsed = 0);
 	bool GetNearestEnemies(const FAimPriority& Params, TArray<const AEnemyBase*>& OutEnemies);
 	const AEnemyBase* GetEnemyNearPlayer(const FAimPriority& Params);
 };

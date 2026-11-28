@@ -9,6 +9,7 @@
 
 #include "BaseWeapon.generated.h"
 
+class AEnemyBase;
 class UWeaponData;
 class USceneComponent;
 class AProjectileBase;
@@ -26,6 +27,7 @@ class SURVIVALUNLEASHED_API ABaseWeapon : public AActor
 	bool bIsActive;
 	int32 WeaponID;
 	float DamagePerSecond = 0.f;
+	const AEnemyBase* CurrentAimPriority;
 	FTimerHandle TStartTimerTest, TStartTimerTest2;
 
 public:
