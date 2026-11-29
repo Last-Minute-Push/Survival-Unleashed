@@ -5,7 +5,10 @@
 #include "UI/ButtonBase.h"
 #include "UI/OptionsMenuBase.h"
 #include "UI/PermaUpgradeMenu.h"
+#include "UI/CharacterSelectMenu.h"
 #include "UI/Credits.h"
+#include "UI/QuitConfirmation.h"
+#include "Framework/UPC_SUMainMenuPlayerController.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include"../SurvivalUnleashed.h"
 
@@ -14,7 +17,11 @@ DEFINE_LOG_CATEGORY_STATIC(LogMainMenu, Log, All);
 void UMainMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-
+	
+	if (GetOwningLocalPlayer()->GetPlayerController(GetWorld()))
+	{
+		MainMenuController = Cast<AUPC_SUMainMenuPlayerController>(GetOwningLocalPlayer()->GetPlayerController(GetWorld()));
+	}
 
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
@@ -23,14 +30,12 @@ void UMainMenu::NativeOnInitialized()
 
 	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
 	{
-		if (PlayButton && QuitButton)
+		if (PlayButton && QuitButton && PlayButton && SettingsButton && UpgradeButton && QuitButton && CreditsButton)
 		{
-
-			PlayButton->CodeButtonClick.AddDynamic(this, &UMainMenu::EndMainMenuMusic);
-			PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+			PlayButton->CodeButtonClick.AddDynamic(this, &UMainMenu::PlayButtonPressed);
 			UpgradeButton->CodeButtonClick.AddDynamic(this, &UMainMenu::UpgradeButtonPressed);
 			SettingsButton->CodeButtonClick.AddDynamic(this, &UMainMenu::SettingsButtonPressed);
-			QuitButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::QuitTheGame);
+			QuitButton->CodeButtonClick.AddDynamic(this, &UMainMenu::QuitButtonPressed);
 			CreditsButton->CodeButtonClick.AddDynamic(this, &UMainMenu::CreditsButtonPressed);
 		}
 		else UE_LOG(LogMainMenu, Error, TEXT("PlayButton and/or QuitButton not bound to the widget!"));
@@ -38,6 +43,29 @@ void UMainMenu::NativeOnInitialized()
 	else UE_LOG(LogMainMenu, Error, TEXT("Failed to cast the GameInstance because of an incorrect socketed GameInstance!"));
 
 	ZOrderLayer = 0;
+}
+
+void UMainMenu::PlayButtonPressed()
+{
+	if (!CharacterSelectHud)
+	{
+		CharacterSelectHud = CreateWidget<UCharacterSelectMenu>(GetOwningPlayer(), CharSelectHUDClass);
+		if (!CharacterSelectHud)
+		{
+			UE_LOG(LogMainMenu, Error, TEXT("Could not create the Character Select menu; is CharSelectClass set?"));
+			return;
+		}
+		UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
+		if (CharacterSelectHud->PlayButton) {
+			CharacterSelectHud->PlayButton->CodeButtonClick.AddDynamic(this, &UMainMenu::EndMainMenuMusic);
+			CharacterSelectHud->PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+		}
+		CharacterSelectHud->SetIsFocusable(true);
+		CharacterSelectHud->OnClosed.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
+	}
+
+	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
+	CharacterSelectHud->AddToViewport();
 }
 
 void UMainMenu::SettingsButtonPressed()
@@ -78,6 +106,7 @@ void UMainMenu::UpgradeButtonPressed()
 
 void UMainMenu::EndMainMenuMusic()
 {
+
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
 		if (I->GetLibrary()->BGM_MainMenuSong) {
@@ -112,7 +141,35 @@ void UMainMenu::CreditsButtonPressed()
 	CreditsHud->AddToViewport();
 }
 
+void UMainMenu::QuitButtonPressed()
+{
+	if (!QuitHud)
+	{
+		QuitHud = CreateWidget<UQuitConfirmation>(GetOwningPlayer(), QuitHUDClass);
+		if (!QuitHud)
+		{
+			UE_LOG(LogMainMenu, Error, TEXT("Could not create the Quit menu; is QuitHUDClass set?"));
+			return;
+		}
+		QuitHud->SetIsFocusable(true);
+		QuitHud->SetKeyboardFocus();
+		QuitHud->OnQuitClosed.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
+		if (MainMenuController)
+		{
+			MainMenuController->OnExitHUD.AddDynamic(QuitHud, &UQuitConfirmation::NoButtonPressed);
+		}
+	}
+
+	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
+	QuitHud->AddToViewport();
+}
+
 void UMainMenu::UnHideMainMenuButtons()
 {
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+}
+
+void UMainMenu::Testing()
+{
+	UE_LOG(LogMainMenu, Error, TEXT("Testing Input Baby!!!"))
 }
