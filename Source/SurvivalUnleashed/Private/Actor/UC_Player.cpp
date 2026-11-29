@@ -601,6 +601,7 @@ void AUC_Player::LoadPlayerData()
 				GetMesh()->SetSkeletalMeshAsset(Data->Model);
 				GetMesh()->SetAnimInstanceClass(Data->Animation);
 				StartingWeapons = Data->StartingWeapons;
+				SetInventoryMaxSlots(Data->InventoryMaxSlots);
 				GetCharacterMovement()->MaxWalkSpeed = PlayerStatsComponent->GetMoveSpeed();
 				PickUpRadius->SetSphereRadius(PlayerStatsComponent->GetPickupRange());
 			}

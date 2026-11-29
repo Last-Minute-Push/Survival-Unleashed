@@ -27,6 +27,30 @@ void AStaffWeapon::BeginPlay()
 		return;
 	}
 
+#if UE_WITH_CHEAT_MANAGER
+	if (UDebugOverlaySubsystem* Ovl = GetWorld()->GetSubsystem<UDebugOverlaySubsystem>())
+	{
+		FName StaffType;
+		switch (Type)
+		{
+		case EWeaponCategory::EBP_FireStaff:
+			StaffType = "Fire Staff";
+			break;
+		case EWeaponCategory::EBP_IceStaff:
+			StaffType = "Ice Staff";
+			break;
+		case EWeaponCategory::EBP_LightningStaff:
+			StaffType = "Lightning Staff";
+			break;
+		case EWeaponCategory::EBP_EarthStaff:
+			StaffType = "Earth Staff";
+
+		}
+
+		Ovl->AttachToOverlay("Weapon Aim Priority", "Weapons", StaffType, FOnOverlayUpdateInt32::CreateUFunction(this, "GetAimPriority"));
+	}
+#endif
+
 	// Upgrading destroys and respawns the staff, so only prewarm the first time this projectile type shows up.
 	// Otherwise every level-up would add another full set to the pool.
 	if (SD->ProjectileType)
@@ -95,6 +119,7 @@ void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<const AEnemyBase
 		Aim.bFillToCount = false;
 		Aim.EnemyCount = Count;
 		Aim.MaxRange = Range;
+		Aim.bNearest = false;
 		Aim.Player = Parent;
 		Aim.WeaponID = GetWeaponID();
 		WeaponSystem->GetNearestEnemies(Aim, OutTargets);

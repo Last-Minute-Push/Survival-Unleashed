@@ -54,6 +54,8 @@ void ABaseWeapon::BeginPlay()
 
 		Ovl->AttachToOverlay("General", "Performance and Balance", FName(WeaponName + " DPS"),
 			FOnOverlayUpdateFloat::CreateUFunction(this, "GetDamagePerSecond"), FOnOverlayResetValue::CreateUFunction(this, "ResetDamagePerSecond"));
+
+		Ovl->AttachToOverlay("Weapon Aim Priority", "Weapons", FName(WeaponName), FOnOverlayUpdateInt32::CreateUFunction(this, "GetAimPriority"));
     }
 #endif
 }
@@ -174,17 +176,17 @@ bool ABaseWeapon::FaceNearestEnemy(USceneComponent* ToRotate, AActor* WeaponPare
 	}
 
 	FAimPriority Aim;
-	Aim.MaxRange = ProjectileReach;
 	Aim.Player = Parent;
+	Aim.bNearest = false;
 	Aim.WeaponID = GetWeaponID();
+	Aim.MaxRange = ProjectileReach;
 	const AEnemyBase* Nearest = WeaponSystem->GetEnemyNearPlayer(Aim);
 
 	if (!Nearest)
 	{
 		return false;
 	}
-	CurrentAimPriority = Nearest;
-
+	
 	// We create a normalized directional vector
 	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();
 

@@ -83,7 +83,7 @@ public:
 	FOnPlayerLevelUpEnd OPLUE;
 	UPROPERTY(VisibleAnywhere, BlueprintAssignable, BlueprintCallable, Category = "FocusUpEnd")
 	FOnPlayerFocusUpEnd OPFUE;
-	UPROPERTY(VisibleANywhere, BlueprintAssignable, BlueprintCallable, Category = "WeaponUpgrade")
+	UPROPERTY(VisibleAnywhere, BlueprintAssignable, BlueprintCallable, Category = "WeaponUpgrade")
 	FOnWeaponUpgrade OnWeaponUpgrade;
 
 	FOnHealEffect OnHealEffect;

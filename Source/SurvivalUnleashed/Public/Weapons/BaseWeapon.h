@@ -26,8 +26,8 @@ class SURVIVALUNLEASHED_API ABaseWeapon : public AActor
 	
 	bool bIsActive;
 	int32 WeaponID;
+	int32 CurrentAimPriority;
 	float DamagePerSecond = 0.f;
-	const AEnemyBase* CurrentAimPriority;
 	FTimerHandle TStartTimerTest, TStartTimerTest2;
 
 public:
@@ -56,6 +56,7 @@ public:
 	inline void SetWeaponID(int32 ID) { WeaponID = ID; }
 	static float ComputeHitFromBase(float BaseDamage, UPlayerStatsComponent* P); // same formula, for weapons whose damage changes per level
 	UFUNCTION(BlueprintCallable, Category = "WeaponType") virtual int32 GetShotCount() const { return 1; } // Override if weapon will shoot more than one projectile
+	UFUNCTION(BlueprintCallable, Category = "WeaponType") virtual bool CanAim() const { return false; } // Override if weapon will be able to shoot aimed projectiles at enemies
 
 	UFUNCTION(BlueprintCallable, Category = "Stats") void SetParent(AUC_Player* P);
 	UFUNCTION(BlueprintCallable, Category = "Stats") inline UWeaponData* GetWeaponData() const { return Data; }
@@ -68,6 +69,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Aiming") bool FaceNearestEnemy(USceneComponent* ToRotate, AActor * WeaponParent,
 		                                                                    float ProjectileReach, bool bFlipRotation = false, bool bForce = true);
+	UFUNCTION(BlueprintCallable, Category = "Aiming") inline int32 GetAimPriority() const { return CurrentAimPriority; }
+	UFUNCTION(BlueprintCallable, Category = "Aiming") void SetAimPriority(const int32 NewAimPriority) { CurrentAimPriority = NewAimPriority; }
 
 protected:
 	UPROPERTY() UWeaponSubsystem* WeaponSystem;

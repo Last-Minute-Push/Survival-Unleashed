@@ -39,17 +39,18 @@ struct FNearbyPlayer
 {
 	TArray<const AEnemyBase*> Nearby;
 
-	// Priority idx: WeaponID
-	// Priority.Key: Aim priority for weapon
-	// Priority.Value: Weapon associated to the WeaponID
+	// TArray Index: WeaponID
+	// TTuple Key:   Index for the weapon's aim priority (WeaponID + Accumulator)
+	// TTuple Value: Weapon associated to the WeaponID
 	TArray<TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>> Priority;
 };
 
 struct FAimPriority
 {
-	int32 WeaponID;
-	float MaxRange;
-	TWeakObjectPtr<const AUC_Player> Player;
+	int32 WeaponID; // Use Weapon->GetWeaponID()
+	float MaxRange; // Max range for the calculation the weapon will ever use.
+	TWeakObjectPtr<const AUC_Player> Player; // Use Parent
+	bool bNearest; // Forcibly retrieve the nearest enemy(ies); disregards aim priority.
 
 	bool bFillToCount; // Only used for retrieveing multiple enemies
 	int32 EnemyCount;  // Only used for retrieveing multiple enemies
@@ -88,6 +89,7 @@ public:
 	void GetAvailableUpgrades(const TArray<FOwnedWeapon>& OwnedWeapons, const TMap<EPlayerStats, int32>& OwnedStats, TArray<FUpgradeOffer>& OutEvolutions);
 	EWeaponUpgradeStatus SetWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory);
 	UFUNCTION(BlueprintCallable, Category = "Upgrade") FUpgradeCardInfo GetWeaponInfo(EWeaponCategory Category, int32 UpgradeLevel);
+
 	UFUNCTION(BlueprintCallable, Category = "Aiming") void UpdateAimPriority(const AUC_Player* Player, int32 NotUsed = 0);
 	bool GetNearestEnemies(const FAimPriority& Params, TArray<const AEnemyBase*>& OutEnemies);
 	const AEnemyBase* GetEnemyNearPlayer(const FAimPriority& Params);

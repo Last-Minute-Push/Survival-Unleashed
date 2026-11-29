@@ -23,6 +23,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void StartWeapon() override;
 	virtual void StopWeapon() override;
+	virtual bool CanAim() const override { return true; }
 
 	// Projectiles or zaps this attack: the level's count plus the Projectile Amount stat
 	virtual int32 GetShotCount() const override;

@@ -404,13 +404,12 @@ void UWeaponSubsystem::UpdateAimPriority(const AUC_Player* Player, FNearbyPlayer
 {
 	if (!IsValid(Player) || !LastNearby) return;
 
-	// We update the aim priorities
-	// for every weapon a player owns.
-	int32 Accum = 0;
+	int32 ShotCountAccum = 0, CannotAimAccum = 0;
 	for (TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>& P : LastNearby->Priority)
 	{
-		Accum += P.Value->GetShotCount() - 1;
-		P.Key = P.Value->GetWeaponID() + Accum;
+		P.Key = FMath::Max(0, P.Value->GetWeaponID() + CannotAimAccum + ShotCountAccum);
+		CannotAimAccum -= int32(!P.Value->CanAim());   // Added after the fact to not affect the current weapon
+		ShotCountAccum += P.Value->GetShotCount() - 1;// 
 	}
 }
 
@@ -432,7 +431,7 @@ void UWeaponSubsystem::SetAimPriority(const AUC_Player* Player, const ABaseWeapo
 		Player->GetPlayerStatsComp()->OnProjectileUpdate.AddUFunction(this, "UpdateAimPriority");
 	}
 	
-	// We set the new weapon to its priority value or create a new entry.
+	// We set the new weapon to its priority tuple or create a new entry.
 	if (!LastNearby->Priority.IsValidIndex(Weapon->GetWeaponID()))
 	{
 		LastNearby->Priority.Add(TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>(-1, Weapon));
@@ -444,21 +443,20 @@ void UWeaponSubsystem::SetAimPriority(const AUC_Player* Player, const ABaseWeapo
 
 bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, FNearbyPlayer* LastNearby)
 {
-	// We authorize the calculation based on the criteira.
 	bool bCanRun = false;
-	if (LastFrame != GFrameCounter) // Is not called within the same frame?
+	if (LastFrame != GFrameCounter)
 	{
 		LastFrame = GFrameCounter;
-		bCanRun = true; // We can run the calculation!
+		bCanRun = true;
 	}
-	if (LastMaxRange < Params.MaxRange) // Is not greater than the last max range?
+	if (LastMaxRange < Params.MaxRange)
 	{
 		LastMaxRange = Params.MaxRange;
-		bCanRun = true; // We can run the calculation!
+		bCanRun = true;
 	}
 
 	const AUC_Player* Player = Params.Player.Get();
-	if (bCanRun && (Player) ? true : false) // Player validity also determines if the calculation can run.
+	if (bCanRun && Player)
 	{
 		Horde->GetNearestEnemies(Player->GetActorLocation(), LastMaxRange, LastNearby->Nearby);
 	}
@@ -468,39 +466,47 @@ bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, FNearbyPlay
 
 bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, TArray<const AEnemyBase*>& OutEnemies)
 {
+	// We ensure the player is valid.
 	const AUC_Player* Player = Params.Player.Get();
 	if (!Player) return false;
 
-	// We retrieve the last known nearby calculation.
+	// We retrieve the latest nearby calculation.
 	FNearbyPlayer* LastNearby = NearbyEnemies.Find(Player);
 	if (!LastNearby) return false;
-
+	
+	// We need to return at least one enemy.
 	bool bCouldRun = GetNearestEnemies(Params, LastNearby);
 	if (LastNearby->Nearby.IsEmpty()) return false;
+	OutEnemies.Reset();
 
-	// We retrieve the weapon's starting aim priority to aim at its assigned enemies.
-	int32 Idx = LastNearby->Priority[Params.WeaponID].Key % LastNearby->Nearby.Num();
+	// We collect the enemies starting from the first aim priority.
+	// Modulo initialized; always returns an enemy.
+	auto& Priority = LastNearby->Priority[Params.WeaponID];
+	int32 Start = (Params.bNearest) ? 0 : Priority.Key % LastNearby->Nearby.Num();
 
-	// We add all enemies the weapon will prioritize
-	const int32 Count = Params.EnemyCount + Idx;
-	if (Params.bFillToCount) // We'll determines if the array will be looped or contain duplicate enemies.
-	{
-		// Loops around the list until we fill the output.
-		for (; Idx < Count; ++Idx)
+#if UE_WITH_CHEAT_MANAGER
+	// Our debug overlay needs to display the weapon's first aim priority.
+	const_cast<ABaseWeapon*>(Priority.Value.Get())->SetAimPriority(Start);
+#endif
+
+	// We offset the EnemyCount by Start to count proprely
+	const int32 Count = Params.EnemyCount + Start;
+
+	// We add all enemies the weapon will prioritize.
+	if (Params.bFillToCount)
+	{   // Loops around the list until we fill the output.
+		for (int32 Idx = Start; Idx < Count; ++Idx)
 		{
 			OutEnemies.Add(LastNearby->Nearby[Idx % LastNearby->Nearby.Num()]);
 		}
 	}
 	else
-	{
-		// Retrieves until we either fill the output or reach the end of the list.
-		// Modulo initialized; still return something
-		for (Idx %= LastNearby->Nearby.Num(); Idx < Count && Idx < LastNearby->Nearby.Num(); ++Idx)
+	{   // Retrieves until we either fill the output or reach the end of the list.
+		for (int32 Idx = Start; Idx < Count && Idx < LastNearby->Nearby.Num(); ++Idx)
 		{
 			OutEnemies.Add(LastNearby->Nearby[Idx]);
 		}
 	}
-
 	return bCouldRun;
 }
 
@@ -515,11 +521,21 @@ const AEnemyBase* UWeaponSubsystem::GetEnemyNearPlayer(const FAimPriority& Param
 	// We retrieve the nearest enemies
 	GetNearestEnemies(Params, LastNearby);
 	if (LastNearby->Nearby.IsEmpty()) return nullptr;
+	if (Params.bNearest) return LastNearby->Nearby[0];
 
 	// We retrieve the weapon's aim priority
-	const int32 Idx = LastNearby->Priority[Params.WeaponID].Key;
+	auto& Priority = LastNearby->Priority[Params.WeaponID];
+	const int32 Idx = Priority.Key % LastNearby->Nearby.Num();
+
+#if UE_WITH_CHEAT_MANAGER
+	// We update the debug overlay to display the weapon's aim priority.
+	const_cast<ABaseWeapon*>(Priority.Value.Get())->SetAimPriority(Idx);
+#endif
 
 	// We return the weapon's aim priority to the weapon's aim priority.
 	// Modulo cycles around the list.
-	return LastNearby->Nearby[Idx % LastNearby->Nearby.Num()];
+	if (Idx >= LastNearby->Nearby.Num())
+		return nullptr;
+
+	return LastNearby->Nearby[Idx];
 }
