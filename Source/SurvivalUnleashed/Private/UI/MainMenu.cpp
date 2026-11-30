@@ -65,6 +65,7 @@ void UMainMenu::PlayButtonPressed()
 	}
 
 	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
+	CharacterSelectHud->RefreshPoints();
 	CharacterSelectHud->AddToViewport();
 }
 

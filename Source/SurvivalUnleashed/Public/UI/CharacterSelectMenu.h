@@ -71,6 +71,8 @@ public:
 
 	UFUNCTION() void ShowSelection();
 
+	UFUNCTION() void RefreshPoints();
+
 	UPROPERTY(BlueprintAssignable, Category = "Character Select")
 	FOnCharacterSelectClosed OnClosed;
 

@@ -48,9 +48,7 @@ void UCharacterSelectMenu::NativeOnInitialized()
 		}
 		CharacterLock();
 	}
-	if (Points) {
-		SetPointsText(GI->GetUpgradePoints());
-	}
+	RefreshPoints();
 	ShowSelection();
 }
 
@@ -82,6 +80,7 @@ void UCharacterSelectMenu::ChooseCharacterV()
 		GI->PlayerData = GI->VillagerData;
 	}
 	ShowSelection();
+	RefreshPoints();
 }
 
 void UCharacterSelectMenu::ChooseCharacterF()
@@ -96,6 +95,7 @@ void UCharacterSelectMenu::ChooseCharacterF()
 		}
 	}
 	ShowSelection();
+	RefreshPoints();
 }
 
 void UCharacterSelectMenu::ChooseCharacterR()
@@ -110,6 +110,7 @@ void UCharacterSelectMenu::ChooseCharacterR()
 		}
 	}
 	ShowSelection();
+	RefreshPoints();
 }
 
 void UCharacterSelectMenu::ChooseCharacterW()
@@ -124,6 +125,7 @@ void UCharacterSelectMenu::ChooseCharacterW()
 		}
 	}
 	ShowSelection();
+	RefreshPoints();
 }
 
 void UCharacterSelectMenu::BackButton()
@@ -164,5 +166,12 @@ void UCharacterSelectMenu::ShowSelection()
 	}
 	else {
 		SetCharSelText("Wizard");
+	}
+}
+
+void UCharacterSelectMenu::RefreshPoints()
+{
+	if (Points) {
+		SetPointsText(GI->GetUpgradePoints());
 	}
 }
