@@ -114,7 +114,7 @@ void AGaiasAvatar::EnterPhase(int32 NewPhase)
 
 	RoarRemaining = RoarTime;
 	SetMaterialData(GaiaMaterialData::Phase, static_cast<float>(Phase));
-	SetMaterialData(GaiaMaterialData::Roar, 0.f);
+	SetMaterialData(GaiaMaterialData::Roar, 0.001f);
 	KnockBackAround();
 
 	if (UBossEventSubsystem* Events = GetBossEvents())

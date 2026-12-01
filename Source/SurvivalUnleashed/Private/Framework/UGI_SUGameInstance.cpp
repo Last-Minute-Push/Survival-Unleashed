@@ -222,11 +222,11 @@ void UUGI_SUGameInstance::RecordRunResults(const FRunResults& Results)
 	LastRunResults.PreviousBestKills = SaveData->BestKills;
 	LastRunResults.PreviousBestLevel = SaveData->BestLevel;
 	LastRunResults.PreviousBestScore = SaveData->BestScore;
-	LastRunResults.bNewPersonalBest = Results.TimeSurvived > SaveData->BestTime; // first run: BestTime is 0, so always a new best
+	LastRunResults.bNewPersonalBest = Results.bVictory || Results.TimeSurvived > SaveData->BestTime;
 	LastRunResults.PointsEarned = Results.CalculatePoints();
 
 	SaveData->UpgradePoints += LastRunResults.PointsEarned;
-	if (LastRunResults.bNewPersonalBest) SaveData->BestTime = Results.TimeSurvived;
+	SaveData->BestTime = FMath::Max(SaveData->BestTime, Results.TimeSurvived);
 	SaveData->BestKills = FMath::Max(SaveData->BestKills, Results.Kills);
 	SaveData->BestLevel = FMath::Max(SaveData->BestLevel, Results.LevelReached);
 	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints());
