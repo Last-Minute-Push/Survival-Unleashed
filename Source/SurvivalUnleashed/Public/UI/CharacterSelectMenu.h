@@ -62,9 +62,6 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FText PointsInfo;
 
-
-	UFUNCTION() void SetPointsAmount(float CurrentPoints);
-
 	UFUNCTION() void SetPointsText(int Ppoints);
 
 	UFUNCTION() void SetCharSelText(FString name);
