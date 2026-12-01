@@ -49,8 +49,8 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Mesh", meta = (ClampMin = "0"))           float DistanceFromPlayer;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|ProjectileMesh")                          TSubclassOf<AProjectileBase> ProjectileType;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileDamage;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "-1"))     int32 ProjectilePierce;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     int32 ProjectileSpeed;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "-1"))    int32 ProjectilePierce;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileSpeed;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileKnockback;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileRange;
 

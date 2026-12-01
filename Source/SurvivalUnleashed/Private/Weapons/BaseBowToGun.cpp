@@ -7,6 +7,7 @@
 #include "Enemies/EnemyBase.h"
 #include "Actor/UC_Player.h"
 #include "Weapons/WeaponSubsystem.h"
+#include "Enemies/HordeSubsystem.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBowToGun, Log, All);
@@ -34,17 +35,24 @@ void ABaseBowToGun::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (UHordeSubsystem* H = GetWorld()->GetSubsystem<UHordeSubsystem>())
+	{
+		Horde = H;
+	}
+	else UE_LOG(LogBowToGun, Error, TEXT("Failed to retrieve the horde subsystem!"));
+
 	// Bow Properties
 	if (Data)
 	{
-		Range     = Data->Range;
-		Damage    = Data->Damage;
-		Height    = Data->Height;
-		Radius    = Data->DistanceFromPlayer;
-		Cooldown  = Data->Cooldown * 0.5f;
-		Knockback = Data->Knockback;
-		Speed     = Data->AttackSpeed;
-		Pierce    = Data->ProjectilePierce;
+		Range          = Data->ProjectileRange;
+		Damage         = Data->ProjectileDamage;
+		Height         = Data->Height;
+		Radius         = Data->DistanceFromPlayer;
+		Cooldown       = Data->Cooldown * 0.5f;
+		Knockback      = Data->ProjectileKnockback;
+		Speed          = Data->ProjectileSpeed;
+		Pierce         = Data->ProjectilePierce;
+		EvolutionLevel = Data->EvolutionLevel;
 	}
 	else
 	{
@@ -54,7 +62,10 @@ void ABaseBowToGun::BeginPlay()
 		Damage = 0.f;
 		Cooldown = 0.f;
 		Knockback = 0.f;
+		EvolutionLevel = 0;
 	}
+
+	ProjectileHitFunction = (EvolutionLevel > 0) ? "StormRifle" : "ApplyDamage";
 
 	// Location
 	Mesh->SetRelativeLocation(FVector(0.f, Radius, Height));
@@ -100,7 +111,7 @@ void ABaseBowToGun::StopAim()
 	Params.Range = Range;
 
 	FOnProjectileHit Hit;
-	Hit.BindUFunction(this, "ApplyDamage");
+	Hit.BindUFunction(this, ProjectileHitFunction);
 
 	// Launch the projectile.
 	AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
@@ -128,4 +139,20 @@ void ABaseBowToGun::StopWeapon()
 	GetWorldTimerManager().ClearTimer(TFireCooldown);
 
 	Super::StopWeapon();
+}
+
+void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
+{
+	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
+	if (!Enemy) return;
+
+	ApplyDamage(Source, Target);
+
+	TArray<const AEnemyBase*> Chained;
+	if (Horde) Horde->GetNearestEnemies(Target->GetActorLocation(), DamageChainRange, DamageChainCountMax, Chained);
+
+	for (const AEnemyBase* E : Chained)
+	{
+		ApplyDamage(Source, const_cast<AEnemyBase*>(E));
+	}
 }
