@@ -146,7 +146,8 @@ void AEnemyBase::ResetState()
 {
 	bIsDead = false;
 	bKilledByPlayer = true;
-	CurrentHealth = EnemyData ? EnemyData->MaxHealth : 1.f;
+	FullHealth = EnemyData ? EnemyData->MaxHealth : 1.f;
+	CurrentHealth = FullHealth;
 	DamageMultiplier = 1.f;
 	CurrentVelocity = FVector::ZeroVector;
 	KnockbackVelocity = FVector::ZeroVector;
@@ -202,7 +203,19 @@ float AEnemyBase::GetContactDamage() const
 void AEnemyBase::ApplyDifficulty(float InHealthMultiplier, float InDamageMultiplier)
 {
 	DamageMultiplier = FMath::Max(InDamageMultiplier, 0.f);
-	CurrentHealth = (EnemyData ? EnemyData->MaxHealth : 1.f) * FMath::Max(InHealthMultiplier, 0.01f);
+	FullHealth = (EnemyData ? EnemyData->MaxHealth : 1.f) * FMath::Max(InHealthMultiplier, 0.01f);
+	CurrentHealth = FullHealth;
+}
+
+float AEnemyBase::Heal(float Amount)
+{
+	if (bIsDead || Amount <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Before = CurrentHealth;
+	CurrentHealth = FMath::Min(CurrentHealth + Amount, FullHealth);
+	return CurrentHealth - Before;
 }
 
 void AEnemyBase::ApplyKnockback(const FVector& SourceLocation, float Distance)
@@ -367,7 +380,7 @@ void AEnemyBase::DropLoot()
 		return;
 	}
 
-	
+
 	const FTransform DropTransform(FRotator::ZeroRotator, GetLootLocation());
 	//if reached EXP amount limit add exp value directly to nearest gem, no spawnin!
 	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
@@ -500,7 +513,7 @@ FVector AEnemyBase::GetDesiredDirection() const
 		if (ToPlayer.SizeSquared2D() > FMath::Square(StopDistance))
 		{
 			// Around obstacles through the flow field, or straight at the player if there isn't one
-			const AFlowField * Field = FlowField.Get();
+			const AFlowField* Field = FlowField.Get();
 			Seek = Field ? Field->GetSeekDirection(GetActorLocation(), Player->GetActorLocation()) : ToPlayer.GetSafeNormal2D();
 		}
 	}
