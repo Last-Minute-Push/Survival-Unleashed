@@ -450,6 +450,7 @@ float UPlayerStatsComponent::GetProjectileAmount()
 void UPlayerStatsComponent::SetProjectileAmount(float amount)
 {
 	ProjectileAmount = amount;
+	OnProjectileUpdate.Broadcast(Cast<AUC_Player>(GetOwner()), ProjectileAmount);
 }
 
 void UPlayerStatsComponent::LevelUpProjectileAmount()

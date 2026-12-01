@@ -249,7 +249,7 @@ private:
 	TWeakObjectPtr<AFlowField> FlowField;
 
 	// Reused every frame to avoid allocating a new array per enemy per frame
-	mutable TArray<AEnemyBase*> NeighborScratch;
+	mutable TArray<const AEnemyBase*> NeighborScratch;
 
 	float MoveAmount = 0.f;
 	float LastSentMoveAmount = 0.f;

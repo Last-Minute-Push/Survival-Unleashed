@@ -112,4 +112,5 @@ public:
 
 	virtual void StartWeapon() override;
 	virtual void StopWeapon() override;
+	virtual bool CanAim() const override { return true; }
 };

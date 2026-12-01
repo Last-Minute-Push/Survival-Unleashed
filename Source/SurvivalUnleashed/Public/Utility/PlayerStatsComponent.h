@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "PlayerStatsComponent.generated.h"
 
+class AUC_Player;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnHealthUI, float, Current, float, Max);
 DECLARE_DYNAMIC_DELEGATE_OneParam(FOnHurt, float, Ratio);
 DECLARE_DYNAMIC_DELEGATE(FOnHurtEffect);
@@ -25,6 +27,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerFocusUpEnd);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWeaponUpgrade, EWeaponCategory, Category);
 DECLARE_MULTICAST_DELEGATE(FOnDodged);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHitWindowStarted, float /*Duration*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnProjectileUpdate, const AUC_Player*, /*Player*/ int32 /*ProjectileAmount*/)
 
 
 UENUM(BlueprintType)
@@ -80,7 +83,7 @@ public:
 	FOnPlayerLevelUpEnd OPLUE;
 	UPROPERTY(VisibleAnywhere, BlueprintAssignable, BlueprintCallable, Category = "FocusUpEnd")
 	FOnPlayerFocusUpEnd OPFUE;
-	UPROPERTY(VisibleANywhere, BlueprintAssignable, BlueprintCallable, Category = "WeaponUpgrade")
+	UPROPERTY(VisibleAnywhere, BlueprintAssignable, BlueprintCallable, Category = "WeaponUpgrade")
 	FOnWeaponUpgrade OnWeaponUpgrade;
 
 	FOnHealEffect OnHealEffect;
@@ -125,6 +128,9 @@ public:
 
 	// Fires when a hit opens the hit window, for the player's hurt flash. Native: bind with AddUObject.
 	FOnHitWindowStarted OnHitWindowStarted;
+
+	// Fires when the ProjectileAmount stat is updated. Native: bind with AddUObject.
+	FOnProjectileUpdate OnProjectileUpdate;
 	
 	TMap<EPlayerStats, int32> StatRanks;
 	const TMap<EPlayerStats, int32>& GetStatRanks();

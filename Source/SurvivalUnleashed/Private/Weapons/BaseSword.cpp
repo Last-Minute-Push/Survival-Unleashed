@@ -231,7 +231,7 @@ void ABaseSword::HideSword(bool bHide)
 
 void ABaseSword::StartSwing()
 {
-    HitActors.Empty();
+    HitActors.Reset();
     bIsSwinging = true;
     SetActorTickEnabled(true);
     OnWeaponAttack.Broadcast();
@@ -270,7 +270,7 @@ void ABaseSword::StartWeapon()
 void ABaseSword::StopWeapon()
 {
     StopSwing();
-    HitActors.Empty();
+    HitActors.Reset();
     NiagaraComponent->Deactivate();
     GetWorldTimerManager().ClearTimer(TSwingStart);
     GetWorldTimerManager().ClearTimer(TDisappearDelay);
@@ -296,5 +296,6 @@ void ABaseSword::BloodrootAxeHeal(float Damage)
 {
     TSubclassOf<UDamageType> const ValidDamageTypeClass = TSubclassOf<UDamageType>(UDamageType::StaticClass());
     FDamageEvent DamageEvent(ValidDamageTypeClass);
-    Parent->TakeDamage(-HealAmount + ParentStats->GetLifeStealStat(), DamageEvent, GetInstigatorController(), this);
+
+    Parent->TakeDamage(-((HealAmount + ParentStats->GetLifeStealStat()) * FMath::Max(1.f, ParentStats->GetHealAmount())), DamageEvent, GetInstigatorController(), this);
 }
