@@ -28,6 +28,7 @@ protected:
 	UPROPERTY() TObjectPtr<class UPermaUpgradeMenu> UpgradeHud;
 	UPROPERTY() TObjectPtr<class UCredits> CreditsHud;
 	UPROPERTY() TObjectPtr<class UCharacterSelectMenu> CharacterSelectHud;
+	
 
 	UPROPERTY() TObjectPtr<class UQuitConfirmation> QuitHud;
 

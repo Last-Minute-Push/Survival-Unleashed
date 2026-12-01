@@ -20,7 +20,7 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 {
 	GENERATED_BODY()
 	
-
+	UCharacterSelectMenu();
 
 	virtual void NativePreConstruct() override;
 
@@ -33,10 +33,18 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 	UFUNCTION() void ChooseCharacterR();
 	UFUNCTION() void ChooseCharacterW();
 	UFUNCTION() void BackButton();
+	UFUNCTION() void CreateLoadingScreenandLoadFirstLevel();
+	UFUNCTION() void LoadLevelFromMenu();
+
 
 	void CharacterUnlock(UCharacterButton* Character);
 
 	UUGI_SUGameInstance* GI;
+
+	UPROPERTY(EditDefaultsOnly) TSubclassOf<UUserWidget> LoadScreenClass;
+	UPROPERTY() TObjectPtr<class ULoadingScreen> LoadingScreenHud;
+
+	FTimerHandle Timer;
 
 public:
 
