@@ -69,7 +69,7 @@ public:
 	UCapsuleComponent* GetCapsuleComponent();
 	USphereComponent* GetRadiusComponent();
 
-	UPlayerStatsComponent* GetPlayerStatsComp();
+	UPlayerStatsComponent* GetPlayerStatsComp() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Stats")
 	inline float GetLifeStealHealAmount() const { return LifeStealHeal; }
@@ -121,13 +121,8 @@ protected:
 	float LifeStealHeal = -2;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category = "Weapons")
 	UWeaponSubsystem* WeaponSubsystem;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapons")
-	TMap<EWeaponCategory, int32> StartingWeapons;
 	UPROPERTY(VisibleAnywhere, Transient, Category = "Weapons")
 	TMap<EWeaponCategory, UChildActorComponent*> WeaponInventory;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapons", meta = (ClampMin = "1"))
-	uint8 InventoryMaxSlots;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
 	UPlayerStatsComponent* PlayerStatsComponent;
 
@@ -140,6 +135,8 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	TMap<EWeaponCategory, int32> StartingWeapons;
+	uint8 InventoryMaxSlots;
 	FVector2D LastKnownInput;
 	const FVector Forward = FVector::ForwardVector;
 	const FVector Right = FVector::RightVector;

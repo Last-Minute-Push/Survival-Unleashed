@@ -110,7 +110,7 @@ void ABaseGauntlets::Tick(float DeltaTime)
 	// Only face the enemy when both Gunatlets are in cooldown
 	if (Left->State == &StateCooldown && Right->State == &StateCooldown)
 	{
-		ABaseBowToGun::FaceNearestEnemy(Mesh, Horde, (AActor*)Parent, EnemyFacingReach, true);
+		FaceNearestEnemy(Mesh, (AActor*)Parent, EnemyFacingReach, true);
 	}
 }
 
@@ -127,7 +127,7 @@ void ABaseGauntlets::Punch(UGauntletData* Gauntlet)
 	// and face the gauntlets to the nearest enemy (only once!) before initiating the punch
 	++PunchCount;
 	Gauntlet->BoxCollision->SetGenerateOverlapEvents(true);
-	ABaseBowToGun::FaceNearestEnemy(Mesh, Horde, (AActor*)Parent, EnemyFacingReach, true);
+	FaceNearestEnemy(Mesh, (AActor*)Parent, EnemyFacingReach, true);
 }
 
 void ABaseGauntlets::SetState(UGauntletData* Gauntlet, FGauntletState* State)
@@ -180,7 +180,7 @@ void ABaseGauntlets::EndPunch(UGauntletData* Gauntlet)
 	// We disable overlap events to prevent applying damage to enemies while not actively punching,
 	// clamp the rotation of the Gauntlet, and remove the HitActors to ensure 
 	// we can punch the same set of enemies we punched earlier with another punch.
-	HitActors.Empty();
+	HitActors.Reset();
 	Gauntlet->BoxCollision->SetGenerateOverlapEvents(false);
 	Gauntlet->GauntletPivot->SetRelativeRotation(FRotator(0.f, (Gauntlet->Direction < 0.f) ? -Range : Range, 0.f));
 

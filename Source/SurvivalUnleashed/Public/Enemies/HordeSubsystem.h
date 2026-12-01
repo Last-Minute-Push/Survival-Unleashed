@@ -22,18 +22,18 @@ public:
 	void UnregisterEnemy(AEnemyBase* Enemy);
 
 	// Active enemies within Radius of Location (2D). May include the caller.
-	void GetNeighbors(const FVector& Location, float Radius, TArray<AEnemyBase*>& OutNeighbors) const;
+	void GetNeighbors(const FVector& Location, float Radius, TArray<const AEnemyBase*>& OutNeighbors) const;
 
 	// ---- Weapon targeting: only living, active enemies that say they can be targeted
 
 	// Closest enemy within MaxRange (2D), or nullptr
-	AEnemyBase* FindNearestEnemy(const FVector& Location, float MaxRange) const;
+	const AEnemyBase* FindNearestEnemy(const FVector& Location, float MaxRange) const;
 
 	// Every enemy within Radius (2D), in no particular order
-	void GetEnemiesInRadius(const FVector& Location, float Radius, TArray<AEnemyBase*>& OutEnemies) const;
+	void GetEnemiesInRadius(const FVector& Location, float Radius, TArray<const AEnemyBase*>& OutEnemies) const;
 
 	// Up to Count enemies within MaxRange, closest first
-	void GetNearestEnemies(const FVector& Location, float MaxRange, int32 Count, TArray<AEnemyBase*>& OutEnemies) const;
+	void GetNearestEnemies(const FVector& Location, float MaxRange, TArray<const AEnemyBase*>& OutEnemies) const;
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;

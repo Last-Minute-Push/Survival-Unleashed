@@ -189,6 +189,9 @@ void UDebugOverlaySubsystem::AttachGeneralValues()
 
 	AttachToOverlay("General", "Performance and Balance", "Frame Time",
 		FOnOverlayUpdateFloat::CreateUFunction(this, "GetFTime"));
+
+	AttachToOverlay("General", "Performance and Balance", "Frame Count",
+		FOnOverlayUpdateInt32::CreateUFunction(this, "GetFrameCounter"));
 #endif
 }
 
@@ -367,7 +370,8 @@ FDebugValueData* UDebugOverlaySubsystem::FindKey(const FName& OverlayName, const
 	FDebugValueData** Value = OverlayFrontend.Find(TTuple<FName, FName, FName>(OverlayName, CategoryName, VariableName));
 	if (!Value)
 	{
-		UE_LOG(LogDebugOverlaySubsystem, Warning, TEXT("AttachToOverlay failed; variable does not exist or incorrect key(s)!"));
+		UE_LOG(LogDebugOverlaySubsystem, Warning, TEXT("AttachToOverlay failed; variable does not exist or incorrect key(s)!\nKeys: %s, %s, %s"),
+			*OverlayName.ToString(), *CategoryName.ToString(), *VariableName.ToString());
 		return nullptr;
 	}
 	return *Value;

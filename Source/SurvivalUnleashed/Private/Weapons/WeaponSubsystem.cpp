@@ -4,20 +4,38 @@
 #include "Weapons/WeaponSubsystem.h"
 #include "Framework/UGI_SUGameInstance.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
+#include "Utility/PlayerStatsComponent.h"
 #include "Weapons/BaseWeapon.h"
+#include "Enemies/HordeSubsystem.h"
+#include "Weapons/WeaponDatabase.h"
+#include "Enemies/EnemyBase.h"
 #include "Actor/UC_Player.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogWeaponSubsystem, Log, All);
 
 void UWeaponSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
-	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(InWorld.GetGameInstance()))
+	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(InWorld.GetGameInstance());
+	if (!GI)
 	{
-		if (UWeaponDatabase* DB = GI->GetWeaponDatabase())
-		{
-			Database = DB;
-		}
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve UGI_SUGameInstance!"));
+		return;
 	}
+	UWeaponDatabase* DB = GI->GetWeaponDatabase();
+	if (!DB)
+	{
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve Weapon Database!"));
+		return;
+	}
+	Database = DB;
+
+	UHordeSubsystem* H = GetWorld()->GetSubsystem<UHordeSubsystem>();
+	if (!H)
+	{
+		UE_LOG(LogWeaponSubsystem, Error, TEXT("Failed to retrieve Horde Subsystem!"));
+		return;
+	}
+	Horde = H;
 }
 
 #pragma region WeaponSubsystemTest
@@ -260,7 +278,7 @@ EWeaponUpgradeStatus UWeaponSubsystem::SetWeapon(FWeaponCreateParams& Params, TM
 	else if (Inventory.Num() < Params.Player->GetInventoryMaxSlots()) // Otherwise, we create one!
 	{
 		PlayWeaponPickUpSFX();
-		return CreateWeapon(Params, Inventory, Upgrades);
+		return CreateWeapon(Params, Inventory, Inventory.Num(), Upgrades);
 	}
 
 	return EWeaponUpgradeStatus::E_MaxSlots; // No space is left for another weapon on the Inventory. Womp womp.
@@ -271,6 +289,7 @@ EWeaponUpgradeStatus UWeaponSubsystem::UpgradeWeapon(FWeaponCreateParams& Params
 	if (!WeaponComponent.IsValid()) return EWeaponUpgradeStatus::E_Error;
 
 	// We end all activity from the old weapon
+	int32 WeaponID = 0;
 	if (ABaseWeapon* W = Cast<ABaseWeapon>(WeaponComponent->GetChildActor()))
 	{
 		W->StopWeapon();
@@ -292,7 +311,7 @@ EWeaponUpgradeStatus UWeaponSubsystem::UpgradeWeapon(FWeaponCreateParams& Params
 
 		Params.Player->OPL.Remove(W, TEXT("StopWeapon"));
 
-		OnWeaponsUIUpdate.Broadcast(W->GetEWeaponCategory(), W->GetWeaponUpgrade());
+		WeaponID = W->GetWeaponID();
 	}
 
 	WeaponComponent->DestroyChildActor();
@@ -301,7 +320,7 @@ EWeaponUpgradeStatus UWeaponSubsystem::UpgradeWeapon(FWeaponCreateParams& Params
 	Inventory.Remove(Params.Type);
 
 	// ...and create its replacement!
-	return CreateWeapon(Params, Inventory, Upgrades);
+	return CreateWeapon(Params, Inventory, WeaponID, Upgrades);
 }
 
 void UWeaponSubsystem::PlayWeaponPickUpSFX()
@@ -324,7 +343,7 @@ void UWeaponSubsystem::PlayUpgradeSFX()
 	}
 }
 
-EWeaponUpgradeStatus UWeaponSubsystem::CreateWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, TArray<TSubclassOf<ABaseWeapon>>& Upgrades)
+EWeaponUpgradeStatus UWeaponSubsystem::CreateWeapon(FWeaponCreateParams& Params, TMap<EWeaponCategory, UChildActorComponent*>& Inventory, int32 WeaponID, TArray<TSubclassOf<ABaseWeapon>>& Upgrades)
 {
 	// We will check if our parameter inputs are valid before proceeding.
 	if (Upgrades.IsEmpty())
@@ -368,11 +387,9 @@ EWeaponUpgradeStatus UWeaponSubsystem::CreateWeapon(FWeaponCreateParams& Params,
 	// We set up extra properties
 	Weapon->SetWeaponUpgrade((Params.DebugUpgrade));
 	Weapon->SetWeaponCategory(Params.Type); // UpgradeWeapon reads this back to find the inventory slot
-
-	if (Weapon->AbsoluteRotation())
-	{
-		WeaponComponent->SetAbsolute(false, true, false);
-	}
+	Weapon->SetWeaponID(WeaponID);
+	WeaponComponent->SetAbsolute(false, Weapon->AbsoluteRotation(), false);
+	SetAimPriority(Params.Player.Get(), Weapon);
 
 	OnWeaponsUIUpdate.Broadcast(Weapon->GetEWeaponCategory(), Weapon->GetWeaponUpgrade());
 	if (Params.bStartWeapon)
@@ -381,4 +398,144 @@ EWeaponUpgradeStatus UWeaponSubsystem::CreateWeapon(FWeaponCreateParams& Params,
 	}
 
 	return EWeaponUpgradeStatus::E_Success;
+}
+
+void UWeaponSubsystem::UpdateAimPriority(const AUC_Player* Player, FNearbyPlayer* LastNearby)
+{
+	if (!IsValid(Player) || !LastNearby) return;
+
+	int32 ShotCountAccum = 0, CannotAimAccum = 0;
+	for (TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>& P : LastNearby->Priority)
+	{
+		P.Key = FMath::Max(0, P.Value->GetWeaponID() + CannotAimAccum + ShotCountAccum);
+		CannotAimAccum -= int32(!P.Value->CanAim());   // Added after the fact to not affect the current weapon
+		ShotCountAccum += P.Value->GetShotCount() - 1;// 
+	}
+}
+
+void UWeaponSubsystem::UpdateAimPriority(const AUC_Player* Player, int32 NotUsed)
+{
+	FNearbyPlayer* LastNearby = NearbyEnemies.Find(Player);
+	UpdateAimPriority(Player, LastNearby);
+}
+
+void UWeaponSubsystem::SetAimPriority(const AUC_Player* Player, const ABaseWeapon* Weapon)
+{
+	if (!IsValid(Weapon) || !IsValid(Player)) return;
+
+	// We set the new/updated weapon.
+	FNearbyPlayer* LastNearby = NearbyEnemies.Find(Player);
+	if (!LastNearby)
+	{
+		LastNearby = &NearbyEnemies.Emplace(Player);
+		Player->GetPlayerStatsComp()->OnProjectileUpdate.AddUFunction(this, "UpdateAimPriority");
+	}
+	
+	// We set the new weapon to its priority tuple or create a new entry.
+	if (!LastNearby->Priority.IsValidIndex(Weapon->GetWeaponID()))
+	{
+		LastNearby->Priority.Add(TTuple<int32, TWeakObjectPtr<const ABaseWeapon>>(-1, Weapon));
+	}
+	else LastNearby->Priority[Weapon->GetWeaponID()].Value = Weapon;
+	
+	UpdateAimPriority(Player, LastNearby);
+}
+
+bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, FNearbyPlayer* LastNearby)
+{
+	bool bCanRun = false;
+	if (LastFrame != GFrameCounter)
+	{
+		LastFrame = GFrameCounter;
+		bCanRun = true;
+	}
+	if (LastMaxRange < Params.MaxRange)
+	{
+		LastMaxRange = Params.MaxRange;
+		bCanRun = true;
+	}
+
+	const AUC_Player* Player = Params.Player.Get();
+	if (bCanRun && Player)
+	{
+		Horde->GetNearestEnemies(Player->GetActorLocation(), LastMaxRange, LastNearby->Nearby);
+	}
+
+	return bCanRun;
+}
+
+bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, TArray<const AEnemyBase*>& OutEnemies)
+{
+	// We ensure the player is valid.
+	const AUC_Player* Player = Params.Player.Get();
+	if (!Player) return false;
+
+	// We retrieve the latest nearby calculation.
+	FNearbyPlayer* LastNearby = NearbyEnemies.Find(Player);
+	if (!LastNearby) return false;
+	
+	// We need to return at least one enemy.
+	bool bCouldRun = GetNearestEnemies(Params, LastNearby);
+	if (LastNearby->Nearby.IsEmpty()) return false;
+	OutEnemies.Reset();
+
+	// We collect the enemies starting from the first aim priority.
+	// Modulo initialized; always returns an enemy.
+	auto& Priority = LastNearby->Priority[Params.WeaponID];
+	int32 Start = (Params.bNearest) ? 0 : Priority.Key % LastNearby->Nearby.Num();
+
+#if UE_WITH_CHEAT_MANAGER
+	// Our debug overlay needs to display the weapon's first aim priority.
+	const_cast<ABaseWeapon*>(Priority.Value.Get())->SetAimPriority(Start);
+#endif
+
+	// We offset the EnemyCount by Start to count proprely
+	const int32 Count = Params.EnemyCount + Start;
+
+	// We add all enemies the weapon will prioritize.
+	if (Params.bFillToCount)
+	{   // Loops around the list until we fill the output.
+		for (int32 Idx = Start; Idx < Count; ++Idx)
+		{
+			OutEnemies.Add(LastNearby->Nearby[Idx % LastNearby->Nearby.Num()]);
+		}
+	}
+	else
+	{   // Retrieves until we either fill the output or reach the end of the list.
+		for (int32 Idx = Start; Idx < Count && Idx < LastNearby->Nearby.Num(); ++Idx)
+		{
+			OutEnemies.Add(LastNearby->Nearby[Idx]);
+		}
+	}
+	return bCouldRun;
+}
+
+const AEnemyBase* UWeaponSubsystem::GetEnemyNearPlayer(const FAimPriority& Params)
+{
+	if (Params.WeaponID < 0) return nullptr;
+
+	// We retrieve the last known nearby calculation.
+	FNearbyPlayer* LastNearby = NearbyEnemies.Find(Params.Player.Get());
+	if (!LastNearby) return nullptr;
+
+	// We retrieve the nearest enemies
+	GetNearestEnemies(Params, LastNearby);
+	if (LastNearby->Nearby.IsEmpty()) return nullptr;
+	if (Params.bNearest) return LastNearby->Nearby[0];
+
+	// We retrieve the weapon's aim priority
+	auto& Priority = LastNearby->Priority[Params.WeaponID];
+	const int32 Idx = Priority.Key % LastNearby->Nearby.Num();
+
+#if UE_WITH_CHEAT_MANAGER
+	// We update the debug overlay to display the weapon's aim priority.
+	const_cast<ABaseWeapon*>(Priority.Value.Get())->SetAimPriority(Idx);
+#endif
+
+	// We return the weapon's aim priority to the weapon's aim priority.
+	// Modulo cycles around the list.
+	if (Idx >= LastNearby->Nearby.Num())
+		return nullptr;
+
+	return LastNearby->Nearby[Idx];
 }

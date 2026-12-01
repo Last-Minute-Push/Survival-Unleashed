@@ -270,7 +270,7 @@ void AUC_Player::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 
 void AUC_Player::SetOwnedWeapons(TArray<FOwnedWeapon>& OwnedWeapons)
 {
-	OwnedWeapons.Empty();
+	OwnedWeapons.Reset();
 	for (auto It = WeaponInventory.begin(); It != WeaponInventory.end(); ++It)
 	{
 		if (ABaseWeapon* W = Cast<ABaseWeapon>(It->Value->GetChildActor()))
@@ -315,7 +315,7 @@ void AUC_Player::PlayerLost()
 	}
 }
 
-UPlayerStatsComponent* AUC_Player::GetPlayerStatsComp()
+UPlayerStatsComponent* AUC_Player::GetPlayerStatsComp() const
 {
 	return PlayerStatsComponent;
 }
@@ -602,6 +602,7 @@ void AUC_Player::LoadPlayerData()
 				GetMesh()->SetSkeletalMeshAsset(Data->Model);
 				GetMesh()->SetAnimInstanceClass(Data->Animation);
 				StartingWeapons = Data->StartingWeapons;
+				SetInventoryMaxSlots(Data->InventoryMaxSlots);
 				GetCharacterMovement()->MaxWalkSpeed = PlayerStatsComponent->GetMoveSpeed();
 				PickUpRadius->SetSphereRadius(PlayerStatsComponent->GetPickupRange());
 			}
