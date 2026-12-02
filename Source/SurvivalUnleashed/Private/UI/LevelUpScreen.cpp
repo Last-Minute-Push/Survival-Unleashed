@@ -26,7 +26,7 @@ void ULevelUpScreen::NativeOnInitialized()
 	}
 
 	for (EWeaponCategory C : TEnumRange<EWeaponCategory>())
-		if (C != EWeaponCategory::EBP_OfferEnd)
+		if (C != EWeaponCategory::E_OfferEnd)
 			WeaponPool.Add(C);
 
 	Cards = { Card1, Card2, Card3, Card4 };

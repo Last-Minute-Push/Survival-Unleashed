@@ -6,6 +6,7 @@
 #include "Weapons/WeaponData.h"
 #include "Enemies/EnemyBase.h"
 #include "Actor/UC_Player.h"
+#include "Weapons/WeaponSubsystem.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBowToGun, Log, All);
@@ -32,12 +33,6 @@ ABaseBowToGun::ABaseBowToGun()
 void ABaseBowToGun::BeginPlay()
 {
 	Super::BeginPlay();
-
-	if (UHordeSubsystem* H = GetWorld()->GetSubsystem<UHordeSubsystem>())
-	{
-		Horde = H;
-	}
-	else UE_LOG(LogBowToGun, Error, TEXT("Failed to retrieve HordeSubystem in ABaseBowToGun!"));
 
 	// Bow Properties
 	if (Data)
@@ -71,7 +66,7 @@ void ABaseBowToGun::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	FaceNearestEnemy(Mesh, Horde, (AActor*)Parent, Range/*, false*/);
+	FaceNearestEnemy(Mesh, (AActor*)Parent, Range/*, false*/);
 }
 
 void ABaseBowToGun::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -80,43 +75,6 @@ void ABaseBowToGun::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	GetWorldTimerManager().ClearTimer(TAimDelay);
 
 	Super::EndPlay(EndPlayReason);
-}
-
-/*static*/bool ABaseBowToGun::FaceNearestEnemy(USceneComponent* ToRotate, UHordeSubsystem* Horde, AActor* WeaponParent, float ProjectileReach, bool bFlipRotation/*= false*/, bool bForce/*= true*/)
-{
-	if (!ToRotate || !Horde || !WeaponParent)
-	{
-		return false;
-	}
-
-	AEnemyBase* Nearest = Horde->FindNearestEnemy(WeaponParent->GetActorLocation(), ProjectileReach);
-
-	if (!Nearest)
-	{
-		return false;
-	}
-
-	// We create a normalized directional vector
-	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();
-	
-	if (Direction.IsNearlyZero())
-	{
-		return false;
-	}
-
-	// We then find the angle in the directional vector and apply the rotation to the component
-	if (bForce)
-	{
-		Direction.Yaw += bFlipRotation ? 90.f : -90.f;
-		ToRotate->SetWorldRotation(Direction);
-	}
-	else
-	{
-	    // maybe rotate it gradually (using add and not set) instead of instantly snapping into position?
-	    // linearly slowing down the rotation speed would look even fancier...
-	}
-	
-	return true;
 }
 
 void ABaseBowToGun::StartAim()

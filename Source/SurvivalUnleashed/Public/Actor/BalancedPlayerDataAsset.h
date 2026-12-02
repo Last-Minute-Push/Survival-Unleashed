@@ -93,6 +93,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapons")
 	TMap<EWeaponCategory, int32> StartingWeapons;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Weapons")
+	int32 InventoryMaxSlots;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Passive")
 	EPassives Passive;
 
