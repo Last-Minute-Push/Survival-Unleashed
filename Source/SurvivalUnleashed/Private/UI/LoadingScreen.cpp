@@ -9,8 +9,6 @@ ULoadingScreen::ULoadingScreen()
 	ZOrderLayer = 0;
 }
 
-
-
 void ULoadingScreen::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();

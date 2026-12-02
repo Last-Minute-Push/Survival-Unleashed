@@ -15,19 +15,13 @@ class SURVIVALUNLEASHED_API ULoadingScreen : public UHUDBase
 	GENERATED_BODY()
 
 	ULoadingScreen();
-
 	virtual void NativeOnInitialized() override;
 
 protected:
 
 	UFUNCTION() FText ShakeandPickATip();
-
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* TipText;
-
 	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* LoadIconSpin;
-
 	UPROPERTY(EditDefaultsOnly) TArray<FText> TipJar;
-
-	UPROPERTY(EditDefaultsOnly) int TipIndexCustom;
 	
 };

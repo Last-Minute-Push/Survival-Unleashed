@@ -28,6 +28,7 @@ protected:
 	UPROPERTY() TObjectPtr<class UPermaUpgradeMenu> UpgradeHud;
 	UPROPERTY() TObjectPtr<class UCredits> CreditsHud;
 	UPROPERTY() TObjectPtr<class UCharacterSelectMenu> CharacterSelectHud;
+	UPROPERTY() TObjectPtr<class ULoadingScreen> LoadingScreenHud;
 	
 
 	UPROPERTY() TObjectPtr<class UQuitConfirmation> QuitHud;
@@ -36,6 +37,7 @@ protected:
 
 	UFUNCTION()
 	void PlayButtonPressed();
+	void CreateCharacterMenu();
 	UFUNCTION()
 	void SettingsButtonPressed();
 
@@ -51,6 +53,8 @@ protected:
 	UFUNCTION()
 	void QuitButtonPressed();
 
+	FTimerHandle LoadTimerHandle;
+
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UUserWidget> OptionHUDClass;
@@ -65,6 +69,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UUserWidget> CharSelectHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> LoadingScreenClass;
 
 	UFUNCTION()
 	void UnHideMainMenuButtons();
