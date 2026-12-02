@@ -904,12 +904,12 @@ bool UUGI_SUGameInstance::TryUnlockCharacter(FName CharacterId, int32 Cost)
 	}
 	else if (CharacterId == FName("CHR_Ranger")) {
 		PlayerData = RangerData;
-		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(FighterData);
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(RangerData);
 		Data->Unlocked = true;
 	}
 	else if (CharacterId == FName("CHR_Wizard")) {
 		PlayerData = WizardData;
-		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(FighterData);
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(WizardData);
 		Data->Unlocked = true;
 	}
 	SaveProgress();

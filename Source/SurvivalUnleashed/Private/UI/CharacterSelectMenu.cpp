@@ -86,7 +86,9 @@ void UCharacterSelectMenu::ChooseCharacterV()
 void UCharacterSelectMenu::ChooseCharacterF()
 {
 	if (CharacterOption_2->Locked) {
-		GI->TryUnlockCharacter(FName("CHR_Fighter"), GI->GetUpgradePoints());
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->FighterData);
+
+		GI->TryUnlockCharacter(FName("CHR_Fighter"), Data->UnlockCost);
 		CharacterLock();
 	}
 	else {
@@ -101,7 +103,10 @@ void UCharacterSelectMenu::ChooseCharacterF()
 void UCharacterSelectMenu::ChooseCharacterR()
 {
 	if (CharacterOption_3->Locked) {
-		GI->TryUnlockCharacter(FName("CHR_Ranger"), GI->GetUpgradePoints());
+
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->RangerData);
+
+		GI->TryUnlockCharacter(FName("CHR_Ranger"), Data->UnlockCost);
 		CharacterLock();
 	}
 	else {
@@ -116,7 +121,9 @@ void UCharacterSelectMenu::ChooseCharacterR()
 void UCharacterSelectMenu::ChooseCharacterW()
 {
 	if (CharacterOption_4->Locked) {
-		GI->TryUnlockCharacter(FName("CHR_Wizard"), GI->GetUpgradePoints());
+
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->WizardData);
+		GI->TryUnlockCharacter(FName("CHR_Wizard"), Data->UnlockCost);
 		CharacterLock();
 	}
 	else {
