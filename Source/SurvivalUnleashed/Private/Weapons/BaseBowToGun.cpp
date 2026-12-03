@@ -5,6 +5,8 @@
 #include "Weapons/ProjectileBase.h"
 #include "Weapons/WeaponData.h"
 #include "Enemies/EnemyBase.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 #include "Actor/UC_Player.h"
 #include "Weapons/WeaponSubsystem.h"
 #include "Enemies/HordeSubsystem.h"
@@ -143,16 +145,29 @@ void ABaseBowToGun::StopWeapon()
 
 void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
 {
+	const AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
 	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
-	if (!Enemy) return;
+	if (!Projectile && !Enemy) return;
 
 	ApplyDamage(Source, Target);
 
 	TArray<const AEnemyBase*> Chained;
-	if (Horde) Horde->GetNearestEnemies(Target->GetActorLocation(), DamageChainRange, DamageChainCountMax, Chained);
+	if (Horde) Horde->GetNearestEnemies(Target->GetActorLocation(), DamageChainRange, -1, Chained);
 
-	for (const AEnemyBase* E : Chained)
+	Chained.RemoveAll([Projectile](const AEnemyBase* E)->bool
+		{
+			return Projectile->HasBeenHit(E);
+		});
+
+	for (int I = 0; I < DamageChainCountMax && I < Chained.Num(); ++I)
 	{
+		const AEnemyBase* E = Chained[I];
 		ApplyDamage(Source, const_cast<AEnemyBase*>(E));
+
+		if (E->IsDead()) continue;
+		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraMain, Target->GetActorLocation()))
+		{
+			NS->SetVariableVec3("BeamEnd", E->GetActorLocation());
+		}
 	}
 }

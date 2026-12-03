@@ -54,8 +54,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileKnockback;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileRange;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara")                                 UNiagaraSystem* NiagaraSystem;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float TrailWidth;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          FColor TrailColor;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float TrailLifespan;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Main")                            TObjectPtr<UNiagaraSystem> NiagaraMain;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Main")                            TObjectPtr<UMaterialInstanceDynamic> NiMainMaterial;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          TObjectPtr<UNiagaraSystem> NiagaraTrail;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float NiTrailWidth;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          FColor NiTrailColor;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float NiTrailLifespan;
+
 };
