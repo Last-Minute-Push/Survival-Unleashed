@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "Utility/PlayerStatsComponent.h"
-#include "Weapons/WeaponDatabase.h"
+#include "Utility/PlayerStatsComponent.h" // EPlayerStats
+#include "Weapons/WeaponDatabase.h"       // EWeaponCategory
 #include "WeaponData.generated.h"
 
 class UImage;
 class UNiagaraSystem;
 class AProjectileBase;
+class UCurveLinearColor;
 
 UENUM(BlueprintType)
 enum class Focus : uint8
@@ -54,9 +55,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileKnockback;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileRange;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Main")                            TObjectPtr<UNiagaraSystem> NiagaraMain;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|ProjectileEffect")                TObjectPtr<UNiagaraSystem> NiagaraProjectileEffect;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Main")                            TObjectPtr<UMaterialInstanceDynamic> NiMainMaterial;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|ProjectileEffect")                TObjectPtr<UCurveLinearColor> NiProjectileEffectColor;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          TObjectPtr<UNiagaraSystem> NiagaraTrail;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float NiTrailWidth;

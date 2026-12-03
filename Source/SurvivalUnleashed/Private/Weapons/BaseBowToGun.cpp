@@ -165,9 +165,10 @@ void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
 		ApplyDamage(Source, const_cast<AEnemyBase*>(E));
 
 		if (E->IsDead()) continue;
-		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraMain, Target->GetActorLocation()))
+		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraProjectileEffect, Target->GetActorLocation()))
 		{
-			NS->SetVariableVec3("BeamEnd", E->GetActorLocation());
+			NS->SetVariableVec3("BeamStartPoint", Target->GetActorLocation());
+			NS->SetVariableVec3("BeamEndPoint", E->GetActorLocation());
 		}
 	}
 }
