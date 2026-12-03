@@ -8,6 +8,7 @@
 
 class UDecalComponent;
 class UMaterialInstanceDynamic;
+class UBossSummonRing;
 class AHiveQueen;
 
 // Native hooks for VFX and sounds: bind with AddUObject
@@ -15,9 +16,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnHiveQueenEvent, AHiveQueen*);
 
 /**
  * Third boss (15:00). She never moves: she floods the arena with Hornet Swarms until the player pushes through to her.
- *  - Spawn Swarm: SwarmSize hornets around her every SwarmInterval, while fewer than SwarmCap of hers are alive
+ *  - Spawn Swarm: 8 hornets around her every 4 s, while fewer than 60 of hers are alive
  *  - Royal Buzz: when the player is within BuzzRadius, her wings flare gold for BuzzFlareTime, then a shockwave
  *    damages and knocks back a player who's still inside
+ * The swarm is a shared component (UBossSummonRing), run by ABossBase; the Royal Buzz is her own.
  * Freeze and Stun pause both timers. Her hornets stay and keep fighting after she dies.
  * Health, contact damage, XP, knockback resistance, move speed 0 and bIgnoresPull come from her EnemyData.
  *
@@ -37,7 +39,7 @@ public:
 	FOnHiveQueenEvent OnRoyalBuzzFlare;
 	FOnHiveQueenEvent OnRoyalBuzz;
 
-	int32 GetSwarmCount() const { return Swarm.Num(); }
+	int32 GetSwarmCount() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -54,30 +56,9 @@ protected:
 
 	// ---- Spawn Swarm
 
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm")
-	TSubclassOf<AEnemyBase> HornetClass;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "0.1"))
-	float SwarmInterval = 4.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "1"))
-	int32 SwarmSize = 8;
-
-	// No new hornets while this many of hers are alive
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "1"))
-	int32 SwarmCap = 60;
-
-	// Hornets appear on a ring this far from her
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "0"))
-	float SwarmSpawnRadius = 250.f;
-
-	// The first swarm comes this soon after the fight starts
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "0"))
-	float FirstSwarmDelay = 1.f;
-
-	// Hornets made up front, topped up only if the pool has fewer
-	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Swarm", meta = (ClampMin = "0"))
-	int32 HornetPrewarm = 40;
+	// Set its Summon Class to the Hornet. Her defaults (8 every 4 s, cap 60) are set in the constructor.
+	UPROPERTY(VisibleAnywhere, Category = "Attacks")
+	TObjectPtr<UBossSummonRing> Swarm;
 
 	// ---- Royal Buzz
 
@@ -116,27 +97,15 @@ private:
 	EBuzzState BuzzState = EBuzzState::Idle;
 	float BuzzElapsed = 0.f;
 	float BuzzCooldown = 0.f;
-	float SwarmCooldown = 0.f;
-
-	// Her hornets that are still alive. Each one removes itself when it dies (HandleHornetDied).
-	TArray<TWeakObjectPtr<AEnemyBase>> Swarm;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BuzzDecalMaterial;
 
 	void MoveToArrivalSpot();
-	void SpawnSwarm();
-	void ForgetSwarm();
-	void PruneSwarm();
-
-	// Dynamic delegate (OnDied), so it has to be a UFUNCTION
-	UFUNCTION()
-	void HandleHornetDied(AEnemyBase* Hornet);
 
 	void StartFlare();
 	void ReleaseBuzz();
 	void SetBuzzTelegraph(bool bVisible, float Progress = 0.f);
 	// The player if they're inside the ring, otherwise null
 	APawn* GetPlayerInBuzzRange() const;
-	bool CanAdvanceTimers() const;
 };
