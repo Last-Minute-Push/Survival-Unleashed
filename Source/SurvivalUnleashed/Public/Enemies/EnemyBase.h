@@ -62,6 +62,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	float GetCurrentHealth() const { return CurrentHealth; }
 
+	// Full health for this life: EnemyData's MaxHealth with time scaling applied
+	float GetMaxHealth() const { return FullHealth; }
+
+	// Adds Amount, up to full health. Returns how much it actually healed (0 if dead or already full).
+	// Doesn't report to the boss bar: bosses aren't healed.
+	float Heal(float Amount);
+
 	// Damage per contact hit. Subclasses can change it with their state (the Boar's charge uses 0 and rams instead).
 	virtual float GetContactDamage() const;
 
@@ -229,6 +236,7 @@ private:
 	static float LargestSeparationRadius;
 
 	float CurrentHealth = 0.f;
+	float FullHealth = 0.f;
 	float DamageMultiplier = 1.f;
 	bool bIsDead = false;
 	bool bKilledByPlayer = true;
