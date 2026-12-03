@@ -599,8 +599,13 @@ int32 ASpawnDirector::KillAllEnemies()
 		AEnemyBase* Enemy = Weak.Get();
 		if (Enemy && !Enemy->IsDead())
 		{
+			int Damage = Enemy->GetCurrentHealth() + 1.f;
+
+			if (Enemy->GetEliteModifier() == EEliteModifier::Armored)
+				Damage *= 2;
+
 			// Through TakeDamage, so loot drops and the kill counts
-			Enemy->TakeDamage(Enemy->GetCurrentHealth() + 1.f, FDamageEvent(UDamageType::StaticClass()), nullptr, nullptr);
+			Enemy->TakeDamage(Damage, FDamageEvent(UDamageType::StaticClass()), nullptr, nullptr);
 			++Killed;
 		}
 	}
