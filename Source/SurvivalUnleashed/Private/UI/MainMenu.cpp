@@ -84,7 +84,7 @@ void UMainMenu::CreateCharacterMenu()
 			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
 		}
 		CharacterSelectHud->SetIsFocusable(true);
-		CharacterSelectHud->OnBack.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
+		CharacterSelectHud->OnClosed.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
 	}
 
 	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
