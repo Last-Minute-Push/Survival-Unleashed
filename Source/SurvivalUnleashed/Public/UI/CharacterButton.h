@@ -43,6 +43,11 @@ public:
 	bool Locked = true;// SET FALSE TO UNLOCK CHARCATER
 	void LockCheck(); //USE AFTER UNLOCKING TO UNLOCK THE UI AS WELL
 
+	// Tints the button so the player can see which character is picked
+	void SetSelected(bool bSelected);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Selection") FLinearColor NormalColor = FLinearColor::White;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Selection") FLinearColor SelectedColor = FLinearColor(1.f, 0.8f, 0.2f);
+
 	virtual void NativePreConstruct() override;
 
 	virtual void NativeOnInitialized() override;

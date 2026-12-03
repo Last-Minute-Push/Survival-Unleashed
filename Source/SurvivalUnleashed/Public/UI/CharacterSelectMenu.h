@@ -35,9 +35,9 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 	UFUNCTION() void ChooseCharacterW();
 	UFUNCTION() void BackButton();
 
-	void CharacterUnlock(UCharacterButton* Character);
+	void ChooseOrUnlock(UCharacterButton* Option, class UBalancedPlayerDataAsset* Data, FName CharacterId);
 
-	UUGI_SUGameInstance* GI;
+	UPROPERTY() UUGI_SUGameInstance* GI;
 
 public:
 
