@@ -38,9 +38,11 @@ public:
 
 	// ---- Testing (called by USUCheatManager)
 	int32 SpawnEnemiesNow(TSubclassOf<AEnemyBase> Class, int32 Count);
+	// The next enemy the timeline (or SpawnEnemiesNow) spawns is an Elite with this modifier. Console: su.Elite.Next
+	void ForceNextElite(EEliteModifier Modifier) { ForcedElite = Modifier; }
 	int32 KillAllEnemies();
 	void SkipTime(float Seconds);
-	void GetSpawnableClasses(TArray<TSubclassOf<AEnemyBase>>&OutClasses) const;
+	void GetSpawnableClasses(TArray<TSubclassOf<AEnemyBase>>& OutClasses) const;
 
 	// Fires for every enemy this director spawned — bind once instead of per enemy
 	UPROPERTY(BlueprintAssignable, Category = "Spawning|Events")
@@ -108,10 +110,10 @@ protected:
 	// Never less than the spawn ring plus a buffer, so fresh spawns aren't recycled.
 	UPROPERTY(EditAnywhere, Category = "Spawning|Recycling", meta = (ClampMin = "0"))
 	float RecycleDistance = 4000.f;
-	
+
 	UPROPERTY(EditAnywhere, Category = "Spawning|Recycling", meta = (ClampMin = "0.1"))
 	float RecycleCheckInterval = 1.f;
-	
+
 	// Caps the work per check, so running away from the whole horde doesn't spike one frame
 	UPROPERTY(EditAnywhere, Category = "Spawning|Recycling", meta = (ClampMin = "1"))
 	int32 MaxRecyclesPerCheck = 20;
@@ -120,10 +122,26 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Spawning|Boss", meta = (ClampMin = "0", ClampMax = "1"))
 	float BossFightTargetScale = 0.5f;
 
+	// ---- Elites: any timeline enemy can come in as an Elite from EliteStartTime on. Boss summons never do.
+
+	// Run time in seconds (13:00)
+	UPROPERTY(EditAnywhere, Category = "Spawning|Elites", meta = (ClampMin = "0"))
+	float EliteStartTime = 780.f;
+
+	// Chance at EliteStartTime, then this much more each minute, up to EliteChanceMax
+	UPROPERTY(EditAnywhere, Category = "Spawning|Elites", meta = (ClampMin = "0", ClampMax = "1"))
+	float EliteChanceAtStart = 0.02f;
+
+	UPROPERTY(EditAnywhere, Category = "Spawning|Elites", meta = (ClampMin = "0", ClampMax = "1"))
+	float EliteChancePerMinute = 0.01f;
+
+	UPROPERTY(EditAnywhere, Category = "Spawning|Elites", meta = (ClampMin = "0", ClampMax = "1"))
+	float EliteChanceMax = 0.08f;
+
 private:
 	FTimerHandle SpawnTimer;
 	FTimerHandle RecycleTimer;
-	
+
 	// Every enemy this director spawned that hasn't died; recycling walks this list
 	TArray<TWeakObjectPtr<AEnemyBase>> ActiveEnemies;
 
@@ -138,9 +156,18 @@ private:
 	// Spawns any timeline events that are due
 	void ProcessEvents(float RunTime, const FVector& PlayerLocation);
 
+	// SpawnEnemy, plus the Elite roll. For the timeline's own spawns only, so boss summons are never Elites.
+	AEnemyBase* SpawnFromTimeline(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation);
+
+	// The chance a timeline spawn is an Elite right now
+	float GetEliteChance() const;
+
+	// Set by su.Elite.Next; used up by the next timeline spawn
+	EEliteModifier ForcedElite = EEliteModifier::None;
+
 	// Standing on GroundLocation (capsule bottom on the ground), facing the player
-	FTransform GetSpawnTransform(TSubclassOf<AEnemyBase> Class, const FVector & GroundLocation, const FVector & PlayerLocation) const;
-	
+	FTransform GetSpawnTransform(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation) const;
+
 	// Moves enemies that fell too far behind to a new off-screen point. Not a death: no events, no loot.
 	void RecycleCheck();
 
@@ -174,7 +201,7 @@ private:
 	int32 GetPrewarmCount(TSubclassOf<AEnemyBase> Class) const;
 
 	// Bound to UBossEventSubsystem's native delegates (AddUObject, no UFUNCTION needed)
-	void HandleBossSpawned(const FText & BossName, float MaxHealth);
+	void HandleBossSpawned(const FText& BossName, float MaxHealth);
 	void HandleBossDied();
 	bool bBossFightActive = false;
 };

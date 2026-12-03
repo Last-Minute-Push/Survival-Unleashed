@@ -27,6 +27,38 @@ static TAutoConsoleVariable<bool> CVarForceHealthDrops(
 	TEXT("Every enemy death drops a health pickup"),
 	ECVF_Cheat);
 
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorldAndArgs CmdEliteNext(
+	TEXT("su.Elite.Next"),
+	TEXT("The next enemy the Spawn Director spawns is an Elite. Args: [Swift|Armored|Vampiric] (random if left out)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			ASpawnDirector* Director = World ? Cast<ASpawnDirector>(UGameplayStatics::GetActorOfClass(World, ASpawnDirector::StaticClass())) : nullptr;
+			if (!Director)
+			{
+				UE_LOG(LogSpawnDirector, Warning, TEXT("su.Elite.Next: no Spawn Director in this world. Run it during play."));
+				return;
+			}
+
+			EEliteModifier Modifier = static_cast<EEliteModifier>(FMath::RandRange(1, 3));
+			if (Args.Num() > 0)
+			{
+				const FString& Name = Args[0];
+				Modifier = Name.Equals(TEXT("Swift"), ESearchCase::IgnoreCase) ? EEliteModifier::Swift
+					: Name.Equals(TEXT("Armored"), ESearchCase::IgnoreCase) ? EEliteModifier::Armored
+					: Name.Equals(TEXT("Vampiric"), ESearchCase::IgnoreCase) ? EEliteModifier::Vampiric
+					: EEliteModifier::None;
+				if (Modifier == EEliteModifier::None)
+				{
+					UE_LOG(LogSpawnDirector, Warning, TEXT("su.Elite.Next: unknown modifier '%s'. Use Swift, Armored or Vampiric."), *Name);
+					return;
+				}
+			}
+			Director->ForceNextElite(Modifier);
+			UE_LOG(LogSpawnDirector, Log, TEXT("su.Elite.Next: the next spawn is a %s Elite"), *UEnum::GetDisplayValueAsText(Modifier).ToString());
+		}));
+#endif
+
 // Sets default values
 ASpawnDirector::ASpawnDirector()
 {
@@ -173,9 +205,38 @@ void ASpawnDirector::SpawnTick()
 		FVector GroundLocation;
 		if (FindSpawnLocation(PlayerLocation, GetSpawnClearance(Class), GroundLocation))
 		{
-			SpawnEnemy(Class, GroundLocation, PlayerLocation);
+			SpawnFromTimeline(Class, GroundLocation, PlayerLocation);
 		}
 	}
+}
+
+AEnemyBase* ASpawnDirector::SpawnFromTimeline(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation)
+{
+	AEnemyBase* Enemy = SpawnEnemy(Class, GroundLocation, PlayerLocation);
+	if (!Enemy || Enemy->IsA<ABossBase>())
+	{
+		return Enemy; // never a boss
+	}
+
+	EEliteModifier Modifier = ForcedElite;
+	ForcedElite = EEliteModifier::None;
+	if (Modifier == EEliteModifier::None && FMath::FRand() < GetEliteChance())
+	{
+		Modifier = static_cast<EEliteModifier>(FMath::RandRange(1, 3)); // Swift, Armored or Vampiric, evenly
+	}
+	Enemy->MakeElite(Modifier); // does nothing for None
+	return Enemy;
+}
+
+float ASpawnDirector::GetEliteChance() const
+{
+	const float RunTime = GetRunTime();
+	if (RunTime < EliteStartTime)
+	{
+		return 0.f;
+	}
+	const float Minutes = (RunTime - EliteStartTime) / 60.f;
+	return FMath::Min(EliteChanceAtStart + EliteChancePerMinute * Minutes, EliteChanceMax);
 }
 
 AEnemyBase* ASpawnDirector::SpawnEnemy(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation)
@@ -254,7 +315,7 @@ void ASpawnDirector::ProcessEvents(float RunTime, const FVector& PlayerLocation)
 			{
 				MemberLocation = Center;
 			}
-			SpawnEnemy(Event.EnemyClass, MemberLocation, PlayerLocation);
+			SpawnFromTimeline(Event.EnemyClass, MemberLocation, PlayerLocation);
 		}
 		bBossSpawnedNow |= bIsBoss;
 	}
@@ -431,7 +492,7 @@ void ASpawnDirector::TryDropHealthPickup(const AEnemyBase* Enemy)
 		return;
 	}
 
-	const float Chance = CVarForceHealthDrops.GetValueOnGameThread() ? 1.f : Data->HealthDropChance;
+	const float Chance = CVarForceHealthDrops.GetValueOnGameThread() ? 1.f : Enemy->GetHealthDropChance(); // 50% for Elites
 	if (FMath::FRand() >= Chance) // did we win the dice roll?
 	{
 		return; // we lost so don't drop the item
@@ -511,7 +572,8 @@ int32 ASpawnDirector::SpawnEnemiesNow(TSubclassOf<AEnemyBase> Class, int32 Count
 		return 0;
 	}
 
-	// Same path as normal spawns: on the ring, clear of obstacles, scaled for the run time.
+	// Same path as normal spawns: on the ring, clear of obstacles, scaled for the run time, and the Elite roll
+		// (so su.Elite.Next followed by a cheat spawn gives an Elite right away).
 	// Ignores MaxActiveEnemies on purpose so stress tests can go past it.
 	const FVector PlayerLocation = Player->GetActorLocation();
 	const float Clearance = GetSpawnClearance(Class);
@@ -519,7 +581,7 @@ int32 ASpawnDirector::SpawnEnemiesNow(TSubclassOf<AEnemyBase> Class, int32 Count
 	for (int32 i = 0; i < Count; ++i)
 	{
 		FVector Ground;
-		if (FindSpawnLocation(PlayerLocation, Clearance, Ground) && SpawnEnemy(Class, Ground, PlayerLocation))
+		if (FindSpawnLocation(PlayerLocation, Clearance, Ground) && SpawnFromTimeline(Class, Ground, PlayerLocation))
 		{
 			++Spawned;
 		}
