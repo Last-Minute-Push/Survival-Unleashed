@@ -246,6 +246,16 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 		{
 			++RunBossKills;
 		}
+
+		if (Enemy->IsElite())
+		{
+			++RunEliteKills; // +3 points each
+		}
+	}
+
+	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
+	{
+		EndRun(true);
 	}
 
 	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
@@ -260,11 +270,9 @@ FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
 	Results.TimeSurvived = GetRunTime();
 	Results.Kills = RunKills;
 	Results.BossesKilled = RunBossKills;
+	Results.ElitesKilled = RunEliteKills;
 	Results.bVictory = bVictory;
 	Results.LevelReached = CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel();
-	// TODO (Chris): player's level once XP and level-up are in 
-	// TASK DONE, not sure where XP goes here but ya can always get level here!
-	// ElitesKilled: filled in once elites (C) exist
 
 	UE_LOG(LogTemp, Log, TEXT("Run ended (%s): %.1f s, %d kills, %d points"), bVictory ? TEXT("victory") : TEXT("death"),
 		Results.TimeSurvived, Results.Kills, Results.CalculatePoints());

@@ -22,8 +22,25 @@
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Framework/SUCollision.h"
 #include "Enemies/FlowField.h"
+#include "Utility/PlayerStatsComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEnemy, Log, All);
+
+namespace EliteTuning
+{
+	constexpr float HealthMultiplier = 3.f;
+	constexpr int32 ExperienceMultiplier = 5;
+	constexpr float HealthDropChance = 0.5f;
+	constexpr float Scale = 1.3f;
+	constexpr float SwiftSpeedMultiplier = 1.5f;
+	constexpr float ArmoredDamageTaken = 0.5f;
+
+	// Outline colors (A is the glow strength the material multiplies by)
+	const FLinearColor SwiftColor(0.f, 0.9f, 1.f, 1.f);          // cyan
+	const FLinearColor ArmoredColor(0.62f, 0.68f, 0.75f, 1.f);   // steel grey
+	const FLinearColor VampiricColor(0.86f, 0.05f, 0.15f, 1.f);  // crimson
+}
+
 
 float AEnemyBase::LargestSeparationRadius = 0.f;
 
@@ -71,6 +88,8 @@ void AEnemyBase::BeginPlay()
 		Horde->RegisterEnemy(this);
 	}
 
+	BaseScale = GetActorScale3D();
+
 	// Pooled enemies run BeginPlay once, so this is one lookup per enemy for the whole run
 	FlowField = Cast<AFlowField>(UGameplayStatics::GetActorOfClass(this, AFlowField::StaticClass()));
 	LargestSeparationRadius = FMath::Max(LargestSeparationRadius, SeparationRadius);
@@ -107,7 +126,11 @@ float AEnemyBase::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent
 		return 0.f;
 	}
 
-	const float Damage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	float Damage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (EliteModifier == EEliteModifier::Armored)
+	{
+		Damage *= EliteTuning::ArmoredDamageTaken; // before the hit is reported, so damage numbers show what it took
+	}
 	if (Damage <= 0.f)
 	{
 		return 0.f;
@@ -140,6 +163,7 @@ void AEnemyBase::OnPoolRelease_Implementation()
 {
 	bIsDead = true;
 	GetWorldTimerManager().ClearTimer(ContactDamageHandle);
+	ClearElite();
 }
 
 void AEnemyBase::ResetState()
@@ -191,13 +215,70 @@ void AEnemyBase::DealContactDamage()
 	{
 		return;
 	}
+	// Vampiric heals by what actually landed. The player's damage handler doesn't report a dodge or Evasion,
+		// so compare their health before and after.
+	UPlayerStatsComponent* Stats = EliteModifier == EEliteModifier::Vampiric ? Player->FindComponentByClass<UPlayerStatsComponent>() : nullptr;
+	const float HealthBefore = Stats ? Stats->GetCurrentHealth() : 0.f;
 
 	UGameplayStatics::ApplyDamage(Player, GetContactDamage() * DamageMultiplier, nullptr, this, nullptr);
+
+	if (Stats && !bIsDead)
+	{
+		Heal(HealthBefore - Stats->GetCurrentHealth());
+	}
 }
 
 float AEnemyBase::GetContactDamage() const
 {
 	return EnemyData ? EnemyData->ContactDamage : 0.f;
+}
+
+float AEnemyBase::GetMoveSpeed() const
+{
+	const float Speed = EnemyData ? EnemyData->MoveSpeed : 0.f;
+	return EliteModifier == EEliteModifier::Swift ? Speed * EliteTuning::SwiftSpeedMultiplier : Speed;
+}
+
+float AEnemyBase::GetHealthDropChance() const
+{
+	const float Chance = EnemyData ? EnemyData->HealthDropChance : 0.f;
+	return IsElite() ? FMath::Max(Chance, EliteTuning::HealthDropChance) : Chance;
+}
+
+void AEnemyBase::MakeElite(EEliteModifier Modifier)
+{
+	if (Modifier == EEliteModifier::None || bIsDead || IsElite())
+	{
+		return;
+	}
+	EliteModifier = Modifier;
+
+	// On top of time scaling, which ApplyDifficulty already put in FullHealth
+	FullHealth *= EliteTuning::HealthMultiplier;
+	CurrentHealth = FullHealth;
+
+	// Bigger, lifted by the extra half height so the bigger capsule still stands on the ground
+	const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	SetActorScale3D(BaseScale * EliteTuning::Scale);
+	AddActorWorldOffset(FVector(0.f, 0.f, HalfHeight * (EliteTuning::Scale - 1.f)));
+
+	const FLinearColor Outline = Modifier == EEliteModifier::Swift ? EliteTuning::SwiftColor
+		: Modifier == EEliteModifier::Armored ? EliteTuning::ArmoredColor
+		: EliteTuning::VampiricColor;
+	SetMaterialColor(EnemyMaterialData::EliteOutline, Outline);
+
+	// Elites ignore tornado pull
+	Statuses[static_cast<int32>(EEnemyStatus::Pull)] = FStatusState();
+}
+
+void AEnemyBase::ClearElite()
+{
+	if (EliteModifier != EEliteModifier::None)
+	{
+		SetActorScale3D(BaseScale);
+	}
+	EliteModifier = EEliteModifier::None;
+	SetMaterialColor(EnemyMaterialData::EliteOutline, FLinearColor::Transparent);
 }
 
 void AEnemyBase::ApplyDifficulty(float InHealthMultiplier, float InDamageMultiplier)
@@ -250,7 +331,7 @@ void AEnemyBase::ApplyStatus(EEnemyStatus Status, float Duration, float Magnitud
 	{
 		return;
 	}
-	if (Status == EEnemyStatus::Pull && EnemyData && EnemyData->bIgnoresPull)
+	if (Status == EEnemyStatus::Pull && ((EnemyData && EnemyData->bIgnoresPull) || IsElite()))
 	{
 		return;
 	}
@@ -374,23 +455,24 @@ void AEnemyBase::DropLoot()
 		return;
 	}
 
+	const int32 Experience = EnemyData->ExperienceValue * (IsElite() ? EliteTuning::ExperienceMultiplier : 1);
+
 	UObjectPoolSubsystem* Pool = GetWorld()->GetSubsystem<UObjectPoolSubsystem>();
 	if (!Pool)
 	{
 		return;
 	}
 
-
 	const FTransform DropTransform(FRotator::ZeroRotator, GetLootLocation());
 	//if reached EXP amount limit add exp value directly to nearest gem, no spawnin!
 	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 	if (GI->EXPActors.Num() >= GI->EXPLimit) {
-		GI->AddEXPtoNearestOne(this->GetActorLocation(), EnemyData->ExperienceValue);
+		GI->AddEXPtoNearestOne(this->GetActorLocation(), Experience);
 
 	}// The gem ignores pickups until it has a value, so setting it after Acquire is safe
 	else if (AEXP_PickUp* Gem = Pool->AcquireAs<AEXP_PickUp>(ExperiencePickupClass, DropTransform))
 	{
-		Gem->SetExpValue(EnemyData->ExperienceValue);
+		Gem->SetExpValue(Experience);
 	}
 }
 
@@ -486,7 +568,7 @@ void AEnemyBase::Tick(float DeltaTime)
 		const FVector Start = GetActorLocation();
 
 		// Move the enemy in the desired direction
-		CurrentVelocity = Direction * EnemyData->MoveSpeed;
+		CurrentVelocity = Direction * GetMoveSpeed();
 		FHitResult ObstacleHit;
 		MoveWithSlide(CurrentVelocity * DeltaTime, &ObstacleHit);
 
@@ -583,7 +665,7 @@ void AEnemyBase::RevertFlash()
 
 void AEnemyBase::UpdateMoveAmount(float DeltaTime)
 {
-	const float MaxSpeed = EnemyData ? EnemyData->MoveSpeed : 0.f;
+	const float MaxSpeed = GetMoveSpeed();
 	const float Target = MaxSpeed > 0.f ? FMath::Clamp(CurrentVelocity.Size() / MaxSpeed, 0.f, 1.f) : 0.f;
 	MoveAmount = FMath::FInterpTo(MoveAmount, Target, DeltaTime, MoveAmountInterpSpeed);
 
@@ -651,7 +733,7 @@ FVector AEnemyBase::GetLootLocation() const
 void AEnemyBase::UpdateStuck(const FVector& Desired, const FVector& Moved, const FHitResult& ObstacleHit, float DeltaTime)
 {
 	// Progress is measured along where we wanted to go: sliding sideways along a log doesn't count
-	const float Intended = EnemyData->MoveSpeed * Desired.Size2D() * DeltaTime;
+	const float Intended = GetMoveSpeed() * Desired.Size2D() * DeltaTime;
 	const float Progress = FVector::DotProduct(Moved, Desired.GetSafeNormal2D());
 
 	if (ObstacleHit.bBlockingHit && Progress < Intended * 0.25f)
