@@ -81,7 +81,7 @@ void UMainMenu::CreateCharacterMenu()
 		UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 		if (CharacterSelectHud->PlayButton) {
 			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(this, &UMainMenu::EndMainMenuMusic);
-			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+			//CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
 		}
 		CharacterSelectHud->SetIsFocusable(true);
 		CharacterSelectHud->OnClosed.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
