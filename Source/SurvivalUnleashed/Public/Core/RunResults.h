@@ -25,7 +25,7 @@ struct FRunResults
 	int32 ElitesKilled = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
-	bool bVictory = false; // C tier: Gaia's Avatar defeated
+	bool bVictory = false;
 
 	// Filled in by the GameInstance when the run is recorded
 	UPROPERTY(BlueprintReadOnly, Category = "Run Results")

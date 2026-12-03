@@ -17,11 +17,13 @@ UCharacterSelectMenu::UCharacterSelectMenu()
 
 void UCharacterSelectMenu::NativePreConstruct()
 {
+	Super::NativePreConstruct();
 	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 }
 
 void UCharacterSelectMenu::NativeOnInitialized()
 {
+	Super::NativeOnInitialized();
 	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 	if (CharacterOption_1 && CharacterOption_2 && CharacterOption_3 && CharacterOption_4) {
 		CharacterOption_1->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterV);
@@ -35,7 +37,7 @@ void UCharacterSelectMenu::NativeOnInitialized()
 			PlayButton->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::CreateLoadingScreenandLoadFirstLevel);
 			BackUpgradeButton->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::BackButton);
 		}
-		if (CharacterImage2&& CharacterImage3 && CharacterImage4 ){
+		if (CharacterImage2 && CharacterImage3 && CharacterImage4) {
 			CharacterOption_2->CharacterImage->SetBrushFromTexture(CharacterImage2);
 			CharacterOption_3->CharacterImage->SetBrushFromTexture(CharacterImage3);
 			CharacterOption_4->CharacterImage->SetBrushFromTexture(CharacterImage4);
@@ -43,36 +45,41 @@ void UCharacterSelectMenu::NativeOnInitialized()
 				UBalancedPlayerDataAsset* Data2 = Cast<UBalancedPlayerDataAsset>(GI->FighterData);
 				UBalancedPlayerDataAsset* Data3 = Cast<UBalancedPlayerDataAsset>(GI->RangerData);
 				UBalancedPlayerDataAsset* Data4 = Cast<UBalancedPlayerDataAsset>(GI->WizardData);
-				CharacterOption_2->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data2->UnlockCost)));
-				CharacterOption_3->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data3->UnlockCost)));
-				CharacterOption_4->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data4->UnlockCost)));
+				if (GI->GetLastCharacter() == FName("CHR_Villager")) {
+					GI->PlayerData = GI->VillagerData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Fighter")) {
+					GI->PlayerData = GI->FighterData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Ranger")) {
+					GI->PlayerData = GI->RangerData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Wizard")) {
+					GI->PlayerData = GI->WizardData;
+				}
+				if (Data2 && Data3 && Data4) {
+					CharacterOption_2->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data2->UnlockCost)));
+					CharacterOption_3->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data3->UnlockCost)));
+					CharacterOption_4->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data4->UnlockCost)));
+				}
 			}
 		}
 		CharacterLock();
 	}
-	if (Points) {
-		SetPointsText(0);
-	}
-
+	RefreshPoints();
+	ShowSelection();
 }
 
 void UCharacterSelectMenu::CharacterLock()
 {
-	if (CharacterOption_2 && CharacterOption_3 && CharacterOption_4) {
-		UBalancedPlayerDataAsset* Data2 = Cast<UBalancedPlayerDataAsset>(GI->FighterData);
-		UBalancedPlayerDataAsset* Data3 = Cast<UBalancedPlayerDataAsset>(GI->RangerData);
-		UBalancedPlayerDataAsset* Data4 = Cast<UBalancedPlayerDataAsset>(GI->WizardData);
-		if (Data2->Unlocked) {
-			CharacterOption_2->Locked = false;
-		}
+	// The save is the only record of what's unlocked
+	if (GI && CharacterOption_2 && CharacterOption_3 && CharacterOption_4)
+	{
+		CharacterOption_2->Locked = !GI->IsCharacterUnlocked(FName("CHR_Fighter"));
 		CharacterOption_2->LockCheck();
-		if (Data3->Unlocked) {
-			CharacterOption_3->Locked = false;
-		}
+		CharacterOption_3->Locked = !GI->IsCharacterUnlocked(FName("CHR_Ranger"));
 		CharacterOption_3->LockCheck();
-		if (Data4->Unlocked) {
-			CharacterOption_4->Locked = false;
-		}
+		CharacterOption_4->Locked = !GI->IsCharacterUnlocked(FName("CHR_Wizard"));
 		CharacterOption_4->LockCheck();
 	}
 }
@@ -83,51 +90,38 @@ void UCharacterSelectMenu::ChooseCharacterV()
 	if (GI) {
 		GI->PlayerData = GI->VillagerData;
 	}
+	ShowSelection();
+	RefreshPoints();
 }
 
 void UCharacterSelectMenu::ChooseCharacterF()
 {
-	if (CharacterOption_2->Locked) {
-		CharacterUnlock(CharacterOption_2);
+	if (GI)
+	{
+		ChooseOrUnlock(CharacterOption_2, Cast<UBalancedPlayerDataAsset>(GI->FighterData), FName("CHR_Fighter"));
 	}
-	else {
-		if (GI) {
-			GI->PlayerData = GI->FighterData;
-		}
-	}
-
 }
 
 void UCharacterSelectMenu::ChooseCharacterR()
 {
-	if (CharacterOption_3->Locked) {
-		CharacterUnlock(CharacterOption_3);
+	if (GI)
+	{
+		ChooseOrUnlock(CharacterOption_3, Cast<UBalancedPlayerDataAsset>(GI->RangerData), FName("CHR_Ranger"));
 	}
-	else {
-		if (GI) {
-			GI->PlayerData = GI->RangerData;
-		}
-	}
-
 }
 
 void UCharacterSelectMenu::ChooseCharacterW()
 {
-	if (CharacterOption_4->Locked) {
-		CharacterUnlock(CharacterOption_4);
+	if (GI)
+	{
+		ChooseOrUnlock(CharacterOption_4, Cast<UBalancedPlayerDataAsset>(GI->WizardData), FName("CHR_Wizard"));
 	}
-	else {
-		if (GI) {
-			GI->PlayerData = GI->WizardData;
-		}
-	}
-
 }
 
 void UCharacterSelectMenu::BackButton()
 {
 	RemoveFromParent();
-	OnBack.Broadcast();
+	OnClosed.Broadcast();
 }
 
 void UCharacterSelectMenu::CreateLoadingScreenandLoadFirstLevel()
@@ -154,68 +148,79 @@ void UCharacterSelectMenu::LoadLevelFromMenu()
 	}
 }
 
-void UCharacterSelectMenu::CharacterUnlock(UCharacterButton* Character)
-{
-
-	if (Character == CharacterOption_2) {
-		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->FighterData);
-		if (CurrentPointsAmount >= Data->UnlockCost) {
-			Data->Unlocked = true;
-			CharacterLock();
-			CurrentPointsAmount -= Data->UnlockCost;
-			SetPointsText(CurrentPointsAmount);
-			if (GI) {
-				GI->PlayerData = GI->FighterData;
-			}
-		}
-		else {
-			//YOU'RE BROKE!!!!!!!!!!!!
-		}
-
-	}
-	else if (Character == CharacterOption_3) {
-		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->RangerData);
-		if (CurrentPointsAmount >= Data->UnlockCost) {
-			Data->Unlocked = true;
-			CharacterLock();
-			CurrentPointsAmount -= Data->UnlockCost;
-			SetPointsText(CurrentPointsAmount);
-			if (GI) {
-				GI->PlayerData = GI->RangerData;
-			}
-		}
-		else {
-			//YOU'RE BROKE!!!!!!!!!!!!
-		}
-	}
-	else if (Character == CharacterOption_4) {
-		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(GI->WizardData);
-		if (CurrentPointsAmount >= Data->UnlockCost) {
-			Data->Unlocked = true;
-			CharacterLock();
-			CurrentPointsAmount -= Data->UnlockCost;
-			SetPointsText(CurrentPointsAmount);
-			if (GI) {
-				GI->PlayerData = GI->WizardData;
-			}
-		}
-		else {
-			//YOU'RE BROKE!!!!!!!!!!!!
-		}
-	}
-
-}
-
-void UCharacterSelectMenu::SetPointsAmount(float CurrentPoints)
-{
-	CurrentPointsAmount = CurrentPoints;
-}
-
 void UCharacterSelectMenu::SetPointsText(int Ppoints)
 {
 	FText text;
-	text = FText::FromString("Perma Points: " + FString::SanitizeFloat(Ppoints));
+	text = FText::FromString("Perma Points: " + FString::FromInt(Ppoints));
 	if (Points) {
 		Points->SetText(text);
 	}
+}
+
+void UCharacterSelectMenu::SetCharSelText(FString name)
+{
+	FText text;
+	text = FText::FromString("You have selected: " + name + "!");
+	if (CharSelected) {
+		CharSelected->SetText(text);
+	}
+}
+
+void UCharacterSelectMenu::ShowSelection()
+{
+	if (!GI) {
+		return;
+	}
+
+	if (GI->PlayerData == GI->VillagerData) {
+		SetCharSelText("Villager");
+	}
+	else if (GI->PlayerData == GI->FighterData) {
+		SetCharSelText("Fighter");
+	}
+	else if (GI->PlayerData == GI->RangerData) {
+		SetCharSelText("Ranger");
+	}
+	else if (GI->PlayerData == GI->WizardData) {
+		SetCharSelText("Wizard");
+	}
+
+	// Light up the picked card, clear the rest
+	if (CharacterOption_1 && CharacterOption_2 && CharacterOption_3 && CharacterOption_4) {
+		CharacterOption_1->SetSelected(GI->PlayerData == GI->VillagerData);
+		CharacterOption_2->SetSelected(GI->PlayerData == GI->FighterData);
+		CharacterOption_3->SetSelected(GI->PlayerData == GI->RangerData);
+		CharacterOption_4->SetSelected(GI->PlayerData == GI->WizardData);
+		
+	}
+}
+
+void UCharacterSelectMenu::RefreshPoints()
+{
+	if (Points && GI) {
+		SetPointsText(GI->GetUpgradePoints());
+	}
+}
+
+void UCharacterSelectMenu::ChooseOrUnlock(UCharacterButton* Option, UBalancedPlayerDataAsset* Data, FName CharacterId)
+{
+	if (!GI || !Option || !Data) {
+		return;
+
+	}
+
+	if (Option->Locked) {
+		GI->TryUnlockCharacter(CharacterId, Data->UnlockCost);
+		CharacterLock();
+
+	}
+
+	// Picks it as soon as it's unlocked, including on the click that bought it
+	if (!Option->Locked) {
+		GI->PlayerData = Data;
+
+	}
+
+	ShowSelection();
+	RefreshPoints();
 }

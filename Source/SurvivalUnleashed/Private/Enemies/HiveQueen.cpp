@@ -1,13 +1,11 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Enemies/HiveQueen.h"
-#include "Enemies/SpawnDirector.h"
-#include "Framework/ObjectPoolSubsystem.h"
+#include "Enemies/BossAttacks.h"
 #include "Utility/PlayerStatsComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -26,6 +24,20 @@ AHiveQueen::AHiveQueen()
 	BuzzDecal->SetRelativeRotation(FRotator(-90.f, 0.f, 0.f)); // project straight down
 	BuzzDecal->SetFadeScreenSize(0.f);
 	BuzzDecal->SetVisibility(false);
+
+	// Her swarm: 8 hornets 250 uu from her every 4 s, the first after 1 s, never more than 60 of hers alive
+	Swarm = CreateDefaultSubobject<UBossSummonRing>(TEXT("Swarm"));
+	Swarm->Interval = 4.f;
+	Swarm->FirstDelay = 1.f;
+	Swarm->Count = 8;
+	Swarm->Radius = 250.f;
+	Swarm->Cap = 60;
+	Swarm->Prewarm = 40; // the timeline's Hornet events prewarm some; this tops the pool up
+}
+
+int32 AHiveQueen::GetSwarmCount() const
+{
+	return Swarm->GetTrackedCount();
 }
 
 void AHiveQueen::BeginPlay()
@@ -36,17 +48,6 @@ void AHiveQueen::BeginPlay()
 	BuzzDecal->DecalSize = FVector(200.f, BuzzRadius, BuzzRadius);
 	BuzzDecal->MarkRenderStateDirty();
 	BuzzDecalMaterial = BuzzDecal->CreateDynamicMaterialInstance();
-
-	// The timeline's Hornet events already prewarm some; top the pool up so her swarms don't spawn new actors mid-fight
-	UObjectPoolSubsystem* Pool = GetWorld()->GetSubsystem<UObjectPoolSubsystem>();
-	if (Pool && HornetClass)
-	{
-		const int32 Missing = HornetPrewarm - Pool->GetInactiveCount(HornetClass);
-		if (Missing > 0)
-		{
-			Pool->Prewarm(HornetClass, Missing);
-		}
-	}
 }
 
 void AHiveQueen::OnFightStarted()
@@ -54,8 +55,6 @@ void AHiveQueen::OnFightStarted()
 	BuzzState = EBuzzState::Idle;
 	BuzzElapsed = 0.f;
 	BuzzCooldown = BuzzInterval;
-	SwarmCooldown = FirstSwarmDelay;
-	ForgetSwarm();
 
 	SetBuzzTelegraph(false);
 	SetMaterialData(EnemyMaterialData::AttackPose, 0.f);
@@ -67,29 +66,18 @@ void AHiveQueen::OnFightEnded()
 {
 	SetBuzzTelegraph(false);
 	SetMaterialData(EnemyMaterialData::AttackPose, 0.f);
-
-	// Her hornets keep fighting as normal enemies; she just stops counting them
-	ForgetSwarm();
 }
 
 void AHiveQueen::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!IsFightActive() || IsDead() || !CanAdvanceTimers())
+	// The swarm runs in ABossBase; the buzz runs here, alongside it
+	if (!IsFightActive() || IsDead() || IsFrozenOrStunned())
 	{
 		return;
 	}
 
-	// ---- Spawn Swarm
-	SwarmCooldown -= DeltaTime;
-	if (SwarmCooldown <= 0.f)
-	{
-		SwarmCooldown = SwarmInterval;
-		SpawnSwarm();
-	}
-
-	// ---- Royal Buzz
 	BuzzElapsed += DeltaTime;
 	switch (BuzzState)
 	{
@@ -170,86 +158,6 @@ void AHiveQueen::MoveToArrivalSpot()
 	// Nowhere clear: stay where the Spawn Director put her
 }
 
-// ---------------------------------------------------------------- Spawn Swarm
-
-void AHiveQueen::SpawnSwarm()
-{
-	ASpawnDirector* Director = GetSpawnDirector();
-	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
-	if (!Director || !Player || !HornetClass)
-	{
-		return;
-	}
-
-	PruneSwarm();
-	const int32 Count = FMath::Min(SwarmSize, SwarmCap - Swarm.Num());
-	if (Count <= 0)
-	{
-		return;
-	}
-
-	const FVector PlayerLocation = Player->GetActorLocation();
-	const float StartAngle = FMath::FRandRange(0.f, UE_TWO_PI);
-	for (int32 i = 0; i < Count; ++i)
-	{
-		const float Angle = StartAngle + UE_TWO_PI * i / Count;
-		const FVector Point = GetActorLocation() + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * SwarmSpawnRadius;
-
-		FVector Ground;
-		if (!FindGround(Point, true, Ground))
-		{
-			continue;
-		}
-
-		// Through the director, so hornets count as active enemies, scale with time and drop loot
-		if (AEnemyBase* Hornet = Director->SpawnEnemy(HornetClass, Ground, PlayerLocation))
-		{
-			Hornet->OnDied.AddUniqueDynamic(this, &AHiveQueen::HandleHornetDied);
-			Swarm.Add(Hornet);
-		}
-	}
-}
-
-void AHiveQueen::HandleHornetDied(AEnemyBase* Hornet)
-{
-	// Unbound, so this pooled hornet doesn't report to her again in a later life as an ordinary enemy
-	if (Hornet)
-	{
-		Hornet->OnDied.RemoveDynamic(this, &AHiveQueen::HandleHornetDied);
-	}
-	Swarm.Remove(Hornet);
-}
-
-void AHiveQueen::PruneSwarm()
-{
-	// A hornet put back in the pool without dying (hidden) no longer counts toward the cap
-	Swarm.RemoveAll([this](const TWeakObjectPtr<AEnemyBase>& Weak)
-	{
-		AEnemyBase* Hornet = Weak.Get();
-		if (!Hornet || Hornet->IsDead() || Hornet->IsHidden())
-		{
-			if (Hornet)
-			{
-				Hornet->OnDied.RemoveDynamic(this, &AHiveQueen::HandleHornetDied);
-			}
-			return true;
-		}
-		return false;
-	});
-}
-
-void AHiveQueen::ForgetSwarm()
-{
-	for (const TWeakObjectPtr<AEnemyBase>& Weak : Swarm)
-	{
-		if (AEnemyBase* Hornet = Weak.Get())
-		{
-			Hornet->OnDied.RemoveDynamic(this, &AHiveQueen::HandleHornetDied);
-		}
-	}
-	Swarm.Reset();
-}
-
 // ---------------------------------------------------------------- Royal Buzz
 
 void AHiveQueen::StartFlare()
@@ -282,23 +190,10 @@ void AHiveQueen::ReleaseBuzz()
 	UGameplayStatics::ApplyDamage(Target, BuzzDamage, nullptr, this, nullptr);
 	const bool bLanded = !Stats || Stats->GetCurrentHealth() < HealthBefore;
 
-	ACharacter* PlayerCharacter = Cast<ACharacter>(Target);
-	if (!bLanded || !PlayerCharacter || BuzzKnockback <= 0.f)
+	if (bLanded)
 	{
-		return;
+		LaunchPlayerAway(Cast<ACharacter>(Target), GetActorLocation(), BuzzKnockback);
 	}
-
-	FVector Away = (PlayerCharacter->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
-	if (Away.IsNearlyZero())
-	{
-		Away = FVector::ForwardVector;
-	}
-
-	// Launched with a hop of 0.3 x the horizontal speed: friction stops a grounded launch almost at once.
-	// Air time = 2 * 0.3v / g, so distance = 0.6 v^2 / g, and v = sqrt(distance * g / 0.6).
-	const float Gravity = FMath::Max(1.f, FMath::Abs(PlayerCharacter->GetCharacterMovement()->GetGravityZ()));
-	const float Speed = FMath::Sqrt(BuzzKnockback * Gravity / 0.6f);
-	PlayerCharacter->LaunchCharacter(Away * Speed + FVector(0.f, 0.f, Speed * 0.3f), true, true);
 }
 
 APawn* AHiveQueen::GetPlayerInBuzzRange() const
@@ -314,9 +209,4 @@ void AHiveQueen::SetBuzzTelegraph(bool bVisible, float Progress)
 	{
 		BuzzDecalMaterial->SetScalarParameterValue(BuzzProgressParam, FMath::Clamp(Progress, 0.f, 1.f));
 	}
-}
-
-bool AHiveQueen::CanAdvanceTimers() const
-{
-	return !IsStatusActive(EEnemyStatus::Freeze) && !IsStatusActive(EEnemyStatus::Stun);
 }

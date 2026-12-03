@@ -80,14 +80,15 @@ void UMainMenu::CreateCharacterMenu()
 		}
 		UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 		if (CharacterSelectHud->PlayButton) {
-			CharacterSelectHud->PlayButton->CodeButtonClick.AddDynamic(this, &UMainMenu::EndMainMenuMusic);
-			//CharacterSelectHud->PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(this, &UMainMenu::EndMainMenuMusic);
+			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
 		}
 		CharacterSelectHud->SetIsFocusable(true);
 		CharacterSelectHud->OnBack.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
 	}
 
 	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
+	CharacterSelectHud->RefreshPoints();
 	CharacterSelectHud->AddToViewport();
 
 	if (LoadingScreenHud)

@@ -97,3 +97,11 @@ void UCharacterButton::SetButtonClickSFX(USoundBase* SFX)
 {
 	CurrentButtonClicked = SFX;
 }
+
+void UCharacterButton::SetSelected(bool bSelected)
+{
+	if (Button)
+	{
+		Button->SetBackgroundColor(bSelected ? SelectedColor : NormalColor);
+	}
+}

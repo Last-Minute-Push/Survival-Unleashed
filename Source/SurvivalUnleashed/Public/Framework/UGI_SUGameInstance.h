@@ -93,7 +93,24 @@ public:
 	//----------------------------------------------------------------------//
 	void LoadLevel(const int32 LevelIndex);
 	void LoadLevelSafe(const int32 LevelIndex);
-	UFUNCTION() inline void LoadFirstLevel() { LoadLevelSafe(FirstLevelIndex); }
+	UFUNCTION() inline void LoadFirstLevel() 
+	{
+		//for saving the last used player correctly, sorry it ruins the inline being one line!
+		if (PlayerData == VillagerData) {
+			SetLastCharacter(FName("CHR_Villager"));
+		}
+		else if (PlayerData == FighterData) {
+			SetLastCharacter(FName("CHR_Fighter"));
+		}
+		else if (PlayerData == RangerData) {
+			SetLastCharacter(FName("CHR_Ranger"));
+		}
+		else {
+			SetLastCharacter(FName("CHR_Wizard"));
+		}
+
+		LoadLevelSafe(FirstLevelIndex);
+	}
 	UFUNCTION() void ReloadLevel();
 	UFUNCTION() void QuitToMenu();
 	UFUNCTION() void QuitTheGame();

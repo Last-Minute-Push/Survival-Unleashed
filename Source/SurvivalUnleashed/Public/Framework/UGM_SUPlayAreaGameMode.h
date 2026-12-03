@@ -84,5 +84,10 @@ protected:
 	void SetPlayerControl(bool bEnabled);
 	
 	UFUNCTION() void HandleEnemyDied(AEnemyBase * Enemy);
-	void RecordRun();
+	
+	// Ends the run once: a death (from the player's OPL) or a victory (Gaia's Avatar dying)
+	void EndRun(bool bVictory);
+	
+	// Saves the run and returns what was saved, so the results screen shows the same numbers
+	FRunResults RecordRun(bool bVictory);
 };
