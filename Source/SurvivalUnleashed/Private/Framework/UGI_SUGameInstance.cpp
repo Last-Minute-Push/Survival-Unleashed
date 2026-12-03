@@ -77,6 +77,7 @@ void UUGI_SUGameInstance::LoadLevelSafe(const int32 LevelIndex)
 	else UE_LOG(LogGameInstance, Error, TEXT("The level index (%i) is not a valid index in the game instance!"), CurrentLevel);
 }
 
+
 void UUGI_SUGameInstance::ReloadLevel()
 {
 	LoadLevelSafe(CurrentLevel);
