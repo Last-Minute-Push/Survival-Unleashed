@@ -32,13 +32,25 @@ void UCharacterSelectMenu::NativeOnInitialized()
 				UBalancedPlayerDataAsset* Data2 = Cast<UBalancedPlayerDataAsset>(GI->FighterData);
 				UBalancedPlayerDataAsset* Data3 = Cast<UBalancedPlayerDataAsset>(GI->RangerData);
 				UBalancedPlayerDataAsset* Data4 = Cast<UBalancedPlayerDataAsset>(GI->WizardData);
+				if (GI->GetLastCharacter() == FName("CHR_Villager")) {
+					GI->PlayerData = GI->VillagerData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Fighter")) {
+					GI->PlayerData = GI->FighterData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Ranger")) {
+					GI->PlayerData = GI->RangerData;
+				}
+				if (GI->GetLastCharacter() == FName("CHR_Wizard")) {
+					GI->PlayerData = GI->WizardData;
+				}
 				if (GI->IsCharacterUnlocked(FName("CHR_Fighter"))) {
 					Data2->Unlocked = true;
 				}
-				else if (GI->IsCharacterUnlocked(FName("CHR_Ranger"))) {
+				if (GI->IsCharacterUnlocked(FName("CHR_Ranger"))) {
 					Data3->Unlocked = true;
 				}
-				else if (GI->IsCharacterUnlocked(FName("CHR_Wizard"))) {
+				if (GI->IsCharacterUnlocked(FName("CHR_Wizard"))) {
 					Data4->Unlocked = true;
 				}
 				CharacterOption_2->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data2->UnlockCost)));
