@@ -43,7 +43,7 @@ public:
 	
 	// The character picked for the last run, so the select screen opens on it
 	UPROPERTY(BlueprintReadOnly, Category = "Progress")
-	FName LastCharacter;
+	FName LastCharacter = FName("CHR_Villager");
 
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	float BestTime = 0.f;

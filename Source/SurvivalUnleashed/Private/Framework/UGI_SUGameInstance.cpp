@@ -895,6 +895,23 @@ bool UUGI_SUGameInstance::TryUnlockCharacter(FName CharacterId, int32 Cost)
 	// Not added to SpentPoints, so Refund All gives back ranks but never re-locks a character
 	SaveData->UpgradePoints -= Cost;
 	SaveData->UnlockedCharacters.Add(CharacterId);
+
+	//for setting the character after buying it initially
+	if (CharacterId == FName("CHR_Fighter")) {
+		PlayerData = FighterData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(FighterData);
+		Data->Unlocked = true;
+	}
+	else if (CharacterId == FName("CHR_Ranger")) {
+		PlayerData = RangerData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(RangerData);
+		Data->Unlocked = true;
+	}
+	else if (CharacterId == FName("CHR_Wizard")) {
+		PlayerData = WizardData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(WizardData);
+		Data->Unlocked = true;
+	}
 	SaveProgress();
 	NotifyPointsChanged();
 	return true;

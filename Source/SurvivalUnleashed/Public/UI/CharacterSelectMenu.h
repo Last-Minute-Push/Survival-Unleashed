@@ -8,6 +8,7 @@
 #include "Framework/UGI_SUGameInstance.h"
 #include "Engine/Texture2D.h"
 #include "UI/ButtonBase.h"
+#include "Core/PermanentUpgradeRules.h"
 #include "CharacterSelectMenu.generated.h"
 
 
@@ -34,14 +35,13 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 	UFUNCTION() void ChooseCharacterW();
 	UFUNCTION() void BackButton();
 
-	void CharacterUnlock(UCharacterButton* Character);
+	void ChooseOrUnlock(UCharacterButton* Option, class UBalancedPlayerDataAsset* Data, FName CharacterId);
 
-	UUGI_SUGameInstance* GI;
+	UPROPERTY() UUGI_SUGameInstance* GI;
 
 public:
 
-	UPROPERTY(BlueprintAssignable)
-	FOnCharacterSelectClosed OnBack;
+
 
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UCharacterButton* CharacterOption_1;
@@ -54,6 +54,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)  UTexture2D* CharacterImage4;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* Points;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* CharSelected;
 
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* BackUpgradeButton;
@@ -61,11 +62,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FText PointsInfo;
 
-	float CurrentPointsAmount = 0;
-
-	UFUNCTION() void SetPointsAmount(float CurrentPoints);
-
 	UFUNCTION() void SetPointsText(int Ppoints);
+
+	UFUNCTION() void SetCharSelText(FString name);
+
+	UFUNCTION() void ShowSelection();
+
+	UFUNCTION() void RefreshPoints();
 
 	UPROPERTY(BlueprintAssignable, Category = "Character Select")
 	FOnCharacterSelectClosed OnClosed;

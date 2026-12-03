@@ -257,6 +257,11 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 	{
 		EndRun(true);
 	}
+
+	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
+	{
+		EndRun(true);
+	}
 }
 
 FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
