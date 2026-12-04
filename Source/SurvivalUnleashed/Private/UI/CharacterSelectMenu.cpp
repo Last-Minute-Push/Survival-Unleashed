@@ -113,6 +113,14 @@ void UCharacterSelectMenu::BackButton()
 	OnClosed.Broadcast();
 }
 
+void UCharacterSelectMenu::NormalDiffButton()
+{
+}
+
+void UCharacterSelectMenu::HardDiffButton()
+{
+}
+
 
 void UCharacterSelectMenu::SetPointsText(int Ppoints)
 {

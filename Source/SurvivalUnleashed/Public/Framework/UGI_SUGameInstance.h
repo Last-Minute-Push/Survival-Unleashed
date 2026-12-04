@@ -161,6 +161,13 @@ public:
 	UFUNCTION() inline UDebugOverlayDatabase* GetOverlayDatabase() const { return OverlayDatabase; }
 
 	//----------------------------------------------------------------------//
+	// Level Handling
+	//----------------------------------------------------------------------//
+	void SetDiffcultyNormal();
+	void SetDiffcultHard();
+
+
+	//----------------------------------------------------------------------//
 	// Save / Run Results
 	//----------------------------------------------------------------------//
 	// Writes SaveData to disk. Call after anything in SaveData changes.
