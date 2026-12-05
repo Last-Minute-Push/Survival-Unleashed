@@ -45,8 +45,6 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 public:
 
 
-
-
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UCharacterButton* CharacterOption_1;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UCharacterButton* CharacterOption_2;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UCharacterButton* CharacterOption_3;
@@ -74,6 +72,8 @@ public:
 	UFUNCTION() void ShowSelection();
 
 	UFUNCTION() void RefreshPoints();
+
+
 
 	UPROPERTY(BlueprintAssignable, Category = "Character Select")
 	FOnCharacterSelectClosed OnClosed;

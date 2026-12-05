@@ -209,6 +209,26 @@ void UUGI_SUGameInstance::LoadOrCreateSave()
 	UE_LOG(LogGameInstance, Log, TEXT("Loaded save \"%s\": %d points, best time %.1f s."), *SaveSlotName, SaveData->UpgradePoints, SaveData->BestTime);
 }
 
+float UUGI_SUGameInstance::GetLastDiffculty()
+{
+	return SaveData->LastDiffculty;
+}
+
+void UUGI_SUGameInstance::SetLastDiffculty(float Diffculty)
+{
+	SaveData->LastDiffculty = Diffculty;
+}
+
+void UUGI_SUGameInstance::SetDiffcultyNormal()
+{
+	DiffcultyMultilpier = NormalMulti;
+}
+
+void UUGI_SUGameInstance::SetDiffcultyHard()
+{
+	DiffcultyMultilpier = HardMulti;
+}
+
 void UUGI_SUGameInstance::SaveProgress()
 {
 	if (!SaveData) return;
@@ -227,13 +247,13 @@ void UUGI_SUGameInstance::RecordRunResults(const FRunResults& Results)
 	LastRunResults.PreviousBestLevel = SaveData->BestLevel;
 	LastRunResults.PreviousBestScore = SaveData->BestScore;
 	LastRunResults.bNewPersonalBest = Results.bVictory || Results.TimeSurvived > SaveData->BestTime;
-	LastRunResults.PointsEarned = Results.CalculatePoints();
+	LastRunResults.PointsEarned = Results.CalculatePoints() * DiffcultyMultilpier;
 
 	SaveData->UpgradePoints += LastRunResults.PointsEarned;
 	SaveData->BestTime = FMath::Max(SaveData->BestTime, Results.TimeSurvived);
 	SaveData->BestKills = FMath::Max(SaveData->BestKills, Results.Kills);
 	SaveData->BestLevel = FMath::Max(SaveData->BestLevel, Results.LevelReached);
-	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints());
+	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints() * DiffcultyMultilpier);
 	SaveProgress();
 	NotifyPointsChanged();
 }

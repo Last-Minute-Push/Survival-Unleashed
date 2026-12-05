@@ -22,9 +22,11 @@ void UCharacterSelectMenu::NativeOnInitialized()
 		CharacterOption_2->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterF);
 		CharacterOption_3->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterR);
 		CharacterOption_4->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterW);
-		if (BackUpgradeButton && PlayButton && GI) {
+		if (BackUpgradeButton && PlayButton && NormalDifficulty && HardDifficulty && GI) {
 			PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
 			BackUpgradeButton->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::BackButton);
+			NormalDifficulty->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::NormalDiffButton);
+			HardDifficulty->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::HardDiffButton);
 		}
 		if (CharacterImage2 && CharacterImage3 && CharacterImage4) {
 			CharacterOption_2->CharacterImage->SetBrushFromTexture(CharacterImage2);
@@ -50,6 +52,12 @@ void UCharacterSelectMenu::NativeOnInitialized()
 					CharacterOption_2->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data2->UnlockCost)));
 					CharacterOption_3->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data3->UnlockCost)));
 					CharacterOption_4->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data4->UnlockCost)));
+				}
+				if (GI->GetLastDiffculty() == GI->HardMulti) {
+					HardDiffButton();
+				}
+				else {
+					NormalDiffButton();
 				}
 			}
 		}
@@ -115,10 +123,20 @@ void UCharacterSelectMenu::BackButton()
 
 void UCharacterSelectMenu::NormalDiffButton()
 {
+	if (GI && NormalDifficulty && HardDifficulty) {
+		GI->SetDiffcultyNormal();
+		NormalDifficulty->SetSelected(true);
+		HardDifficulty->SetSelected(false);
+	}
 }
 
 void UCharacterSelectMenu::HardDiffButton()
 {
+	if (GI && NormalDifficulty && HardDifficulty) {
+		GI->SetDiffcultyHard();
+		NormalDifficulty->SetSelected(false);
+		HardDifficulty->SetSelected(true);
+	}
 }
 
 

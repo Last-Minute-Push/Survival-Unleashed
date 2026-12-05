@@ -49,6 +49,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Spawning|Events")
 	FOnEnemyDied OnAnyEnemyDied;
 
+	UPROPERTY() class UUGI_SUGameInstance* GI; 
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

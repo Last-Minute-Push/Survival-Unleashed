@@ -1,3 +1,4 @@
+
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
@@ -19,6 +20,7 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "Framework/UGM_SUPlayAreaGameMode.h"
 #include "Debug/DebugOverlaySubsystem.h"
+#include "Framework/UGI_SUGameInstance.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSpawnDirector, Log, All);
 
@@ -38,6 +40,8 @@ ASpawnDirector::ASpawnDirector()
 void ASpawnDirector::BeginPlay()
 {
 	Super::BeginPlay();
+
+	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 
 	if (UBossEventSubsystem* BossEvents = GetWorld()->GetSubsystem<UBossEventSubsystem>())
 	{
@@ -87,6 +91,7 @@ void ASpawnDirector::BeginPlay()
 
 
 	}
+
 }
 
 void ASpawnDirector::StartSpawning()
@@ -201,8 +206,14 @@ AEnemyBase* ASpawnDirector::SpawnEnemy(TSubclassOf<AEnemyBase> Class, const FVec
 	if (Timeline && !Enemy->IsA<ABossBase>())
 	{
 		const float Minutes = GetRunTime() / 60.f;
-		Enemy->ApplyDifficulty(1.f + Timeline->HealthScalePerMinute * Minutes,
-			1.f + Timeline->DamageScalePerMinute * Minutes);
+		if (GI) {
+			Enemy->ApplyDifficulty(1.f + (Timeline->HealthScalePerMinute * GI->DiffcultyMultilpier) * Minutes,
+				1.f + (Timeline->DamageScalePerMinute * GI->DiffcultyMultilpier) * Minutes);
+		}
+		else {
+			Enemy->ApplyDifficulty(1.f + (Timeline->HealthScalePerMinute ) * Minutes,
+				1.f + (Timeline->DamageScalePerMinute ) * Minutes);
+		}
 	}
 	return Enemy;
 }
