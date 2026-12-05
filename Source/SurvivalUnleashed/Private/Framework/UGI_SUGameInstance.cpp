@@ -121,7 +121,7 @@ void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPval
 	for (int i = 1; i < EXPActors.Num(); i++) {
 		if (PlayerItself) {
 			if (!PlayerItself->AttractedActors.Contains(EXPActors[i])) {
-				if (ClosestEXPActor.Get()) {
+				if (ClosestEXPActor.IsValid() && EXPActors[i].IsValid()) {
 					if ((closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size())) {
 						ClosestEXPActor = EXPActors[i].Get();
 						closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
@@ -130,7 +130,7 @@ void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPval
 			}
 		}
 		else {
-			if (ClosestEXPActor.Get()) {
+			if (ClosestEXPActor.Get() && EXPActors[i].IsValid()) {
 				if (closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size()) {
 					ClosestEXPActor = EXPActors[i].Get();
 					closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
