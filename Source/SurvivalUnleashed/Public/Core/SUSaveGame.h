@@ -57,6 +57,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	float BestScore = 0.f;
 
+	UPROPERTY(BlueprintReadOnly, Category = "Diffculty")
+	float LastDiffculty = 1.0f;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Settings")
 	float MasterVolume = 1.f;
 
