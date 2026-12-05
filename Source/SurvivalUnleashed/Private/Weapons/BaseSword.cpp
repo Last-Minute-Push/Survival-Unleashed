@@ -84,12 +84,12 @@ void ABaseSword::BeginPlay()
     // Swing Properties
     if (Data)
     {
-        if (Data->NiagaraSystem)
+        if (Data->NiagaraTrail)
         {
-            NiagaraComponent->SetAsset(Data->NiagaraSystem);
-            NiagaraComponent->SetVariableFloat("TrailWidth", Data->TrailWidth);
-            NiagaraComponent->SetVariableFloat("TrailLifespan", Data->TrailLifespan > 0.f ? Data->TrailLifespan : SwingInterval);
-            NiagaraComponent->SetVariableLinearColor("TrailColor", Data->TrailColor);
+            NiagaraComponent->SetAsset(Data->NiagaraTrail);
+            NiagaraComponent->SetVariableFloat("TrailWidth", Data->NiTrailWidth);
+            NiagaraComponent->SetVariableFloat("TrailLifespan", (Data->NiTrailLifespan > 0.f) ? Data->NiTrailLifespan : SwingInterval);
+            NiagaraComponent->SetVariableLinearColor("TrailColor", Data->NiTrailColor);
             NiagaraComponent->Deactivate();
         }
 
