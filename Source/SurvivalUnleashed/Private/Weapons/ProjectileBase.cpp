@@ -108,9 +108,14 @@ void AProjectileBase::Launch(AActor* OwningWeapon, const FProjectileLaunchParams
 	}
 }
 
-bool AProjectileBase::HasBeenHit(const AActor* Enemy) const
+void AProjectileBase::AddToHitList(const AActor* Target)
 {
-	return AlreadyHit.Contains(Enemy);
+	AlreadyHit.Add(Target);
+}
+
+bool AProjectileBase::HasBeenHit(const AActor* Target) const
+{
+	return AlreadyHit.Contains(Target);
 }
 
 void AProjectileBase::Tick(float DeltaTime)

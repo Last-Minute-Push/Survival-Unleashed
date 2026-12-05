@@ -76,7 +76,7 @@ void ABaseWeapon::SetParent(AUC_Player* P)
 
 /*static*/float ABaseWeapon::ComputeWeaponHit(UWeaponData* W, UPlayerStatsComponent* P/*, UEnemyStats* E*/)
 {
-	return W ? ComputeHitFromBase(W->Damage, P) : 0.f;
+	return W ? ComputeHitFromBase(W->Damage == 0 ? W->ProjectileDamage : W->Damage, P) : 0.f;
 	
 }
 

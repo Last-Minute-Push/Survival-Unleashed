@@ -151,11 +151,11 @@ void ABaseBowToGun::StopWeapon()
 void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
 {
 	const FVector BoltOrigin = Target->GetActorLocation();
-	const AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
 	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
-	if (!Projectile && !Enemy) return;
+	AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
+	if (!Enemy || !Projectile) return;
 
-	ApplyDamage(Source->GetOwner(), Target);
+	ApplyDamage(this, Target);
 
 	TArray<const AEnemyBase*> Chained;
 	if (Horde) Horde->GetNearestEnemies(BoltOrigin, DamageChainRange, -1, Chained);
@@ -170,7 +170,8 @@ void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
 		const AEnemyBase* E = Chained[I];
 
 		if (E->IsDead()) continue;
-		ApplyDamage(Source->GetOwner(), const_cast<AEnemyBase*>(E));
+		Projectile->AddToHitList(E);
+		ApplyDamage(this, const_cast<AEnemyBase*>(E));
 		
 		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraDefault, BoltOrigin))
 		{

@@ -56,8 +56,11 @@ public:
 	// Launches the projectile. Called by Fire() after acquiring from the pool.
 	void Launch(AActor* OwningWeapon, const FProjectileLaunchParams& Params, FOnProjectileHit OnHit);
 
-	// Compares an enemy with the enemies that have been hit by the projectile.
-	bool HasBeenHit(const AActor* Enemy) const;
+	// Adds a target to the array of already hit targets.
+	void AddToHitList(const AActor* Target);
+
+	// Compares a target with all target already hit by the projectile.
+	bool HasBeenHit(const AActor* Target) const;
 
 	virtual void OnPoolAcquire_Implementation() override;
 	virtual void OnPoolRelease_Implementation() override;
@@ -87,7 +90,7 @@ private:
 	void ReleaseToPool();
 
 	FOnProjectileHit HitCallback;
-	TArray<TWeakObjectPtr<AActor>> AlreadyHit;
+	TArray<TWeakObjectPtr<const AActor>> AlreadyHit;
 
 	FVector Direction = FVector::ForwardVector;
 	float Speed = 0.f;
