@@ -10,6 +10,7 @@
 #include "Actor/UC_Player.h"
 #include "Weapons/WeaponSubsystem.h"
 #include "Enemies/HordeSubsystem.h"
+#include "Curves/CurveLinearColor.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBowToGun, Log, All);
@@ -55,6 +56,10 @@ void ABaseBowToGun::BeginPlay()
 		Speed          = Data->ProjectileSpeed;
 		Pierce         = Data->ProjectilePierce;
 		EvolutionLevel = Data->EvolutionLevel;
+		//NiBoltColor    = Data->NiDefaultColor;
+		//NiImpactColor  = Data->NiDefaultImpactColor;
+		//NiSparkColor   = Data->NiDefaultSparkColor;
+		//NiLingeringColor = Data->NiDefaultLingeringColor;
 	}
 	else
 	{
@@ -145,30 +150,38 @@ void ABaseBowToGun::StopWeapon()
 
 void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
 {
+	const FVector BoltOrigin = Target->GetActorLocation();
 	const AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
 	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
 	if (!Projectile && !Enemy) return;
 
-	ApplyDamage(Source, Target);
+	ApplyDamage(Source->GetOwner(), Target);
 
 	TArray<const AEnemyBase*> Chained;
-	if (Horde) Horde->GetNearestEnemies(Target->GetActorLocation(), DamageChainRange, -1, Chained);
+	if (Horde) Horde->GetNearestEnemies(BoltOrigin, DamageChainRange, -1, Chained);
 
-	Chained.RemoveAll([Projectile](const AEnemyBase* E)->bool
-		{
-			return Projectile->HasBeenHit(E);
+	Chained.RemoveAll([Projectile](const AEnemyBase* E)->bool 
+		{ 
+			return Projectile->HasBeenHit(E); 
 		});
 
 	for (int I = 0; I < DamageChainCountMax && I < Chained.Num(); ++I)
 	{
 		const AEnemyBase* E = Chained[I];
-		ApplyDamage(Source, const_cast<AEnemyBase*>(E));
 
 		if (E->IsDead()) continue;
-		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraProjectileEffect, Target->GetActorLocation()))
+		ApplyDamage(Source->GetOwner(), const_cast<AEnemyBase*>(E));
+		
+		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraDefault, BoltOrigin))
 		{
-			NS->SetVariableVec3("BeamStartPoint", Target->GetActorLocation());
-			NS->SetVariableVec3("BeamEndPoint", E->GetActorLocation());
+			NS->SetVariableVec3("BoltStartPoint", BoltOrigin);
+			NS->SetVariableVec3("BoltEndPoint", E->GetActorLocation());
+
+			// Uses defaults from NS_Lightning
+			//NS->SetVariableObject("BoltColor", NiBoltColor.Get());
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
+			//NS->SetVariableLinearColor("SparkColor", NiSparkColor);
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
 		}
 	}
 }

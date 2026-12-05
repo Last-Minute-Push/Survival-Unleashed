@@ -170,7 +170,7 @@ void AProjectileBase::HandleHit(AActor* Target)
 	}
 
 	AlreadyHit.Add(Target);
-	HitCallback.ExecuteIfBound(GetOwner(), Target);
+	HitCallback.ExecuteIfBound(this, Target);
 
 	if (HitsRemaining != INDEX_NONE && --HitsRemaining <= 0)
 	{

@@ -46,6 +46,10 @@ protected:
 	float Speed;     // Data->AttackSpeed
 	float Pierce;    // Data->Pierce
 	int32 EvolutionLevel;
+	//TObjectPtr<UCurveLinearColor> NiBoltColor;
+	//FLinearColor NiImpactColor;
+	//FLinearColor NiSparkColor;
+	//FLinearColor NiLingeringColor;
 	FTimerHandle TFireCooldown, TAimDelay;
 	UHordeSubsystem* Horde;
 	UPROPERTY(VisibleAnywhere, Category = "Properties|ProjectileMesh")  TObjectPtr<USkeletalMeshComponent> DisplayProjectile; // Mesh for the display arrow that appears before spawning the real moving projectile arrow
