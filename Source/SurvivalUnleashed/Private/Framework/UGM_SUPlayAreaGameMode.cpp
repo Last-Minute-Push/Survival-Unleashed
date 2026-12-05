@@ -8,6 +8,7 @@
 #include "Actor/UC_Player.h"
 #include "Enemies/SpawnDirector.h"
 #include "Enemies/BossBase.h"
+#include "Enemies/GaiasAvatar.h"
 #include "Core/SUSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/CountdownWidget.h"
@@ -123,19 +124,26 @@ float AUGM_SUPlayAreaGameMode::GetRunTime() const
 
 void AUGM_SUPlayAreaGameMode::RemovePlayer()
 {
-	if (bRunEnded) return; // a run can only end once
+	EndRun(false);
+}
+
+void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
+{
+	if (bRunEnded) return;
 	bRunEnded = true;
 
 	if (SpawnDirector) SpawnDirector->StopSpawning();
-	RecordRun(); // before the results screen is added, so it can read the results
+	const FRunResults Results = RecordRun(bVictory); // before the results screen is added, so it can read the results
+
+	// A win freezes the world, so nothing still on the field can kill the player behind the results screen.
+	if (bVictory)
+	{
+		UGameplayStatics::SetGamePaused(this, true);
+	}
 
 	if (ResultScreenObject) {
 		if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
 		{
-			FRunResults TempResults;
-			TempResults.TimeSurvived = GetRunTime();
-			TempResults.Kills = RunKills;
-			TempResults.LevelReached = CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel();
 			if (CurrentPlayer->PlayerHUD->Timer > GI->GetLastRunResults().PreviousBestTime) {
 
 				ResultScreenObject->SetTextTimer(FText::FromString(CurrentPlayer->PlayerHUD->GetCurrentTimer().ToString() + FString(TEXT(" (New Personal Best!)"))));
@@ -159,12 +167,12 @@ void AUGM_SUPlayAreaGameMode::RemovePlayer()
 				FText LevelReached = FText::FromString(FString(TEXT("Your character reached level ") + FString(FString::FromInt(CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel()) + FString(TEXT("!")))));
 				ResultScreenObject->SetTextlevelReached(LevelReached);
 			}
-			if (TempResults.CalculatePoints() > GI->GetLastRunResults().PreviousBestScore) {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(TempResults.CalculatePoints())) + FString(TEXT(" (New Personal Best!)"))));
+			if (Results.CalculatePoints() > GI->GetLastRunResults().PreviousBestScore) {
+				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Results.CalculatePoints())) + FString(TEXT(" (New Personal Best!)"))));
 				ResultScreenObject->SetTextScore(ScoreGot);
 			}
 			else {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(TempResults.CalculatePoints()))));
+				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Results.CalculatePoints()))));
 				ResultScreenObject->SetTextScore(ScoreGot);
 			}
 
@@ -238,24 +246,40 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 		{
 			++RunBossKills;
 		}
+
+		if (Enemy->IsElite())
+		{
+			++RunEliteKills; // +3 points each
+		}
+	}
+
+	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
+	{
+		EndRun(true);
+	}
+
+	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
+	{
+		EndRun(true);
 	}
 }
 
-void AUGM_SUPlayAreaGameMode::RecordRun()
+FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
 {
 	FRunResults Results;
 	Results.TimeSurvived = GetRunTime();
 	Results.Kills = RunKills;
 	Results.BossesKilled = RunBossKills;
+	Results.ElitesKilled = RunEliteKills;
+	Results.bVictory = bVictory;
 	Results.LevelReached = CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel();
-	// TODO (Chris): player's level once XP and level-up are in 
-	// TASK DONE, not sure where XP goes here but ya can always get level here!
-	// ElitesKilled: filled in once elites (C) exist
 
-	UE_LOG(LogTemp, Log, TEXT("Run ended: %.1f s, %d kills"), Results.TimeSurvived, Results.Kills);
+	UE_LOG(LogTemp, Log, TEXT("Run ended (%s): %.1f s, %d kills, %d points"), bVictory ? TEXT("victory") : TEXT("death"),
+		Results.TimeSurvived, Results.Kills, Results.CalculatePoints());
 
 	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
 	{
 		GI->RecordRunResults(Results);
 	}
+	return Results;
 }

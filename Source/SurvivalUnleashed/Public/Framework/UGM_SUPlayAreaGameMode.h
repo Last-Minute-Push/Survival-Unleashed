@@ -67,6 +67,7 @@ protected:
 	float RunStartTime = 0.f;
 	int32 RunKills = 0;
 	int32 RunBossKills = 0;
+	int32 RunEliteKills = 0;
 	bool bRunEnded = false;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Run", meta = (ClampMin = "0"))
@@ -84,5 +85,10 @@ protected:
 	void SetPlayerControl(bool bEnabled);
 	
 	UFUNCTION() void HandleEnemyDied(AEnemyBase * Enemy);
-	void RecordRun();
+	
+	// Ends the run once: a death (from the player's OPL) or a victory (Gaia's Avatar dying)
+	void EndRun(bool bVictory);
+	
+	// Saves the run and returns what was saved, so the results screen shows the same numbers
+	FRunResults RecordRun(bool bVictory);
 };

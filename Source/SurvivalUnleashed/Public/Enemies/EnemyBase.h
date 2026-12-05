@@ -18,7 +18,18 @@ namespace EnemyMaterialData
 	constexpr int32 HitFlash = 2;
 	constexpr int32 StatusTint = 3; // slots 3-6: tint RGB + strength (A = 0 means no tint)
 	constexpr int32 AttackPose = 7;
+	constexpr int32 EliteOutline = 8; // slots 8-11: outline RGB + strength (A = 0 means not an Elite)
 }
+
+// An Elite's one modifier. None = a normal enemy.
+UENUM(BlueprintType)
+enum class EEliteModifier : uint8
+{
+	None,
+	Swift,     // +50% move speed
+	Armored,   // takes 50% less damage
+	Vampiric   // heals itself by the contact damage it deals
+};
 
 UENUM(BlueprintType)
 enum class EEnemyStatus : uint8
@@ -62,8 +73,30 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	float GetCurrentHealth() const { return CurrentHealth; }
 
+	// Full health for this life: EnemyData's MaxHealth with time scaling applied
+	float GetMaxHealth() const { return FullHealth; }
+
+	// Adds Amount, up to full health. Returns how much it actually healed (0 if dead or already full).
+	// Doesn't report to the boss bar: bosses aren't healed.
+	float Heal(float Amount);
+
 	// Damage per contact hit. Subclasses can change it with their state (the Boar's charge uses 0 and rams instead).
 	virtual float GetContactDamage() const;
+
+	// EnemyData's MoveSpeed, +50% for a Swift Elite
+	float GetMoveSpeed() const;
+
+	// ---- Elites
+	// Turns this enemy into an Elite with one modifier: 3x health, 5x XP, a 50% Healing Fruit chance, 1.3x scale,
+	// a glowing outline, and no tornado pull. Call right after ApplyDifficulty (the Spawn Director does).
+	// Going back to the pool undoes all of it.
+	void MakeElite(EEliteModifier Modifier);
+
+	bool IsElite() const { return EliteModifier != EEliteModifier::None; }
+	EEliteModifier GetEliteModifier() const { return EliteModifier; }
+
+	// EnemyData's HealthDropChance, raised to 50% for an Elite
+	float GetHealthDropChance() const;
 
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	bool IsDead() const { return bIsDead; }
@@ -229,6 +262,9 @@ private:
 	static float LargestSeparationRadius;
 
 	float CurrentHealth = 0.f;
+	float FullHealth = 0.f;
+	EEliteModifier EliteModifier = EEliteModifier::None;
+	FVector BaseScale = FVector::OneVector; // the scale it was spawned with, before any Elite scaling
 	float DamageMultiplier = 1.f;
 	bool bIsDead = false;
 	bool bKilledByPlayer = true;
@@ -267,6 +303,9 @@ private:
 
 	// Resets the enemy's state to its initial values
 	void ResetState();
+
+	// Revert to a normal enemy
+	void ClearElite();
 
 	// Deals contact damage to the player
 	void DealContactDamage();
