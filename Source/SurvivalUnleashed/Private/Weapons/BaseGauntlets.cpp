@@ -6,6 +6,7 @@
 #include "Weapons/GauntletData.h"
 #include "Weapons/BaseBowToGun.h"
 #include "Weapons/WeaponData.h"
+#include "Weapons/ProjectileBase.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBaseGauntlets, Log, All);
@@ -40,13 +41,13 @@ ABaseGauntlets::ABaseGauntlets()
 	BoxCollisionRight->SetGenerateOverlapEvents(false);
 
 	// State Machine
-	StatePunch.Start.BindUFunction(this, FName("Punch"));
-	StatePunch.Update.BindUFunction(this, FName("MoveGauntlets"));
-	StatePunch.Exit.BindUFunction(this, FName("EndPunch"));
+	StatePunch.Start.AddUFunction(this, FName("Punch"));
+	StatePunch.Update.AddUFunction(this, FName("MoveGauntlets"));
+	StatePunch.Exit.AddUFunction(this, FName("EndPunch"));
 
-	StateRetreat.Start.BindUFunction(this, FName("Retreat"));
-	StateRetreat.Update.BindUFunction(this, FName("MoveGauntlets"));
-	StateRetreat.Exit.BindUFunction(this, FName("EndRetreat"));
+	StateRetreat.Start.AddUFunction(this, FName("Retreat"));
+	StateRetreat.Update.AddUFunction(this, FName("MoveGauntlets"));
+	StateRetreat.Exit.AddUFunction(this, FName("EndRetreat"));
 
 	Left->State = &StateCooldown;
 	Right->State = &StateCooldown;
@@ -72,21 +73,30 @@ void ABaseGauntlets::BeginPlay()
 	// - Gauntlets Properties - 
 	if (Data)
 	{
-		Range          = Data->Range;
-		Height         = Data->Height;
-		Radius         = Data->DistanceFromPlayer;
-		Cooldown       = Data->Cooldown;
+		Range           = Data->Range;
+		Height          = Data->Height;
+		Radius          = Data->DistanceFromPlayer;
+		Cooldown        = Data->Cooldown;
+		EvolutionLevel  = Data->EvolutionLevel;
 		Left->Direction = -(Right->Direction = -Data->AttackSpeed);
 	}
 	else
 	{
 		UE_LOG(LogBaseGauntlets, Error, TEXT("ABaseGauntlets' WeaponData asset was not set!"));
 
-		Range    = 0.f;
-		Height   = 0.f;
-		Radius   = 0.f;
-		Cooldown = 0.f;
+		Range           = 0.f;
+		Height          = 0.f;
+		Radius          = 0.f;
+		Cooldown        = 0.f;
+		EvolutionLevel  = 0.f;
 		Left->Direction = Right->Direction = 0.f;
+	}
+
+	if (Type == EWeaponCategory::EBP_Gauntlets && EvolutionLevel > 0)
+	{
+		ShardHalfLaunchAngle = ShardLaunchAngle * 0.5f;
+		if (bLaunchAtPunchStart) StatePunch.Start.AddUFunction(this, "BrambleFists");
+		else StatePunch.Exit.AddUFunction(this, "BrambleFists");
 	}
 
 	// - Location -	
@@ -104,8 +114,8 @@ void ABaseGauntlets::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// We call update if an update function is bound to the current state
-	Left->State->Update.ExecuteIfBound(Left, DeltaTime);
-	Right->State->Update.ExecuteIfBound(Right, DeltaTime);
+	Left->State->Update.Broadcast(Left, DeltaTime);
+	Right->State->Update.Broadcast(Right, DeltaTime);
 
 	// Only face the enemy when both Gunatlets are in cooldown
 	if (Left->State == &StateCooldown && Right->State == &StateCooldown)
@@ -133,7 +143,7 @@ void ABaseGauntlets::Punch(UGauntletData* Gauntlet)
 void ABaseGauntlets::SetState(UGauntletData* Gauntlet, FGauntletState* State)
 {
 	Gauntlet->State = State;
-	Gauntlet->State->Start.ExecuteIfBound(Gauntlet);
+	Gauntlet->State->Start.Broadcast(Gauntlet);
 }
 
 void ABaseGauntlets::Retreat(UGauntletData* Gauntlet)
@@ -165,12 +175,12 @@ void ABaseGauntlets::MoveGauntlets(UGauntletData* Gauntlet, float DeltaTime)
 	{
 		if ((Angle <= -Range || Angle >= 0.f)) // Yes! Did it go past its range?
 		{
-			Gauntlet->State->Exit.ExecuteIfBound(Gauntlet); // Yep! Call the exit function
+			Gauntlet->State->Exit.Broadcast(Gauntlet); // Yep! Call the exit function
 		}
 	}
 	else if ((Angle >= Range || Angle <= 0.f)) // No, it's left! Did it go past its range?
 	{
-		Gauntlet->State->Exit.ExecuteIfBound(Gauntlet); // Yep! Call the exit function
+		Gauntlet->State->Exit.Broadcast(Gauntlet); // Yep! Call the exit function
 	}
 }
 
@@ -257,4 +267,41 @@ void ABaseGauntlets::StopWeapon()
 	Super::StopWeapon();
 
 	GetWorldTimerManager().ClearTimer(TPunchCooldown);
+}
+
+void ABaseGauntlets::BrambleFists(UGauntletData* Gauntlet)
+{
+	// Projectile Properties
+	const FVector SpawnLocation = Gauntlet->Mesh->GetRelativeLocation();
+
+	const FVector SpawnDirectionOrig = Gauntlet->Mesh->GetRelativeRotation().Vector();
+
+	FProjectileLaunchParams Params;
+	Params.Origin = SpawnLocation;
+	Params.Direction = SpawnDirectionOrig;
+	Params.Speed = Data->ProjectileSpeed * ParentStats->GetAttackSpeed();
+	Params.Pierce = Data->ProjectilePierce;
+	Params.Range = Data->ProjectileRange;
+
+	FOnProjectileHit Hit;
+	Hit.BindUFunction(this, "ApplyDamage");
+
+	AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
+
+	// Launch the projectiles.
+	float Angle = 0.f;
+	for (int i = 1; i < ShardAmount; ++i)
+	{
+		if (i % 2)
+		{
+			Angle += ShardLaunchAngle;
+			Params.Direction = SpawnDirectionOrig.RotateAngleAxis(-Angle, FVector::UpVector);
+		}
+		else
+		{
+			Params.Direction = Params.Direction.RotateAngleAxis(Angle * 2, FVector::UpVector);
+		}
+
+		AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
+	}
 }

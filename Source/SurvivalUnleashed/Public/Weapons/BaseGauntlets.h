@@ -10,9 +10,9 @@ class UBoxComponent;
 class UGauntletData;
 class UHordeSubsystem;
 
-DECLARE_DELEGATE_OneParam(FOnStartState, UGauntletData* /*Gauntlet*/);
-DECLARE_DELEGATE_TwoParams(FOnUpdateState, UGauntletData* /*Gauntlet*/, float /*DeltaTime*/);
-DECLARE_DELEGATE_OneParam(FOnExitState, UGauntletData* /*Gauntlet*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnStartState, UGauntletData* /*Gauntlet*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnUpdateState, UGauntletData* /*Gauntlet*/, float /*DeltaTime*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnExitState, UGauntletData* /*Gauntlet*/);
 
 // Change the parameters from & to *, createdefaultsubobject the UGauntletData (hope it works), and make sure it's pointing to the same memory address by checking if lol changed
 
@@ -29,22 +29,19 @@ struct FGauntletState
 
 	FGauntletState(UObject* UserObject, FName StartName, FName UpdateName, FName ExitName)
 	{
-		Start.BindUFunction(UserObject, StartName);
-		Update.BindUFunction(UserObject, UpdateName);
-		Exit.BindUFunction(UserObject, ExitName);
+		Start.AddUFunction(UserObject, StartName);
+		Update.AddUFunction(UserObject, UpdateName);
+		Exit.AddUFunction(UserObject, ExitName);
 	}
 
 	~FGauntletState()
 	{
-		Start.Unbind();
-		Update.Unbind();
-		Exit.Unbind();
+		Start.Clear();
+		Update.Clear();
+		Exit.Clear();
 	}
 };
 
-/**
- * Matrix4x4 (*RotationAxis)(float) = YRotationMatrix;
- */
 UCLASS()
 class SURVIVALUNLEASHED_API ABaseGauntlets : public ABaseWeapon
 {
@@ -52,9 +49,13 @@ class SURVIVALUNLEASHED_API ABaseGauntlets : public ABaseWeapon
 
 	int32 PunchCount = 0;
 
+	float ShardHalfLaunchAngle;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Properties") TObjectPtr<UGauntletData> Left;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties") TObjectPtr<UGauntletData> Right;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties") TObjectPtr<UGauntletData> First;
+
+	UFUNCTION(BlueprintCallable) void BrambleFists(UGauntletData* Gauntlet);
 
 	UGauntletData* GetOther(UGauntletData* Gauntlet) { return (Gauntlet == Left) ? Right : Left; }
 	void SetState(UGauntletData* Gauntlet, FGauntletState* State);
@@ -78,30 +79,35 @@ protected:
 	float Height;    // Data->Height
 	float Radius;    // Data->Radius
 	float Cooldown;  // Data->Cooldown
+	uint32 EvolutionLevel;
 	FTimerHandle TPunchCooldown;
 
 
 	UPROPERTY(Transient) TObjectPtr<UHordeSubsystem> Horde;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                            FGauntletState StatePunch;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                            FGauntletState StateHitDelay;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                            FGauntletState StateRetreat;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                            FGauntletState StateCooldown;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                                FGauntletState StatePunch;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                                FGauntletState StateHitDelay;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                                FGauntletState StateRetreat;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|States")                                FGauntletState StateCooldown;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "1")) int32 PunchCountMax = 2;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0")) float ArcRadius = 60.f;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0")) float PunchHitDelay = 0.25f;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0")) float EnemyFacingReach = 2400.f;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching")                          TObjectPtr<USceneComponent> GauntletPivotLeft;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching")                          TObjectPtr<USceneComponent> GauntletPivotRight;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "1"))     int32 PunchCountMax = 2;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0"))     float ArcRadius = 60.f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0"))     float PunchHitDelay = 0.25f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching", meta = (ClampMin = "0"))     float EnemyFacingReach = 2400.f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching")                              TObjectPtr<USceneComponent> GauntletPivotLeft;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Punching")                              TObjectPtr<USceneComponent> GauntletPivotRight;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|BrambleFists")                          bool bLaunchAtPunchStart;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|BrambleFists", meta = (ClampMin = "1")) int32 ShardAmount;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|BrambleFists")                          float ShardLaunchAngle;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                                  float DistanceBetweenGauntlets = 20.f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                                  TObjectPtr<USkeletalMeshComponent> MeshLeft;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                                  TObjectPtr<USkeletalMeshComponent> MeshRight;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                              float DistanceBetweenGauntlets = 20.f;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                              TObjectPtr<USkeletalMeshComponent> MeshLeft;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Mesh")                              TObjectPtr<USkeletalMeshComponent> MeshRight;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Collision")                         TObjectPtr<UBoxComponent> BoxCollisionLeft;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Collision")                         TObjectPtr<UBoxComponent> BoxCollisionRight;
-	UPROPERTY(VisibleAnywhere, Transient, Category = "Properties|Collision")                                  TArray<TObjectPtr<AActor>> HitActors;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Collision")                             TObjectPtr<UBoxComponent> BoxCollisionLeft;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Properties|Collision")                             TObjectPtr<UBoxComponent> BoxCollisionRight;
+	UPROPERTY(VisibleAnywhere, Transient, Category = "Properties|Collision")                                      TArray<TObjectPtr<AActor>> HitActors;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
