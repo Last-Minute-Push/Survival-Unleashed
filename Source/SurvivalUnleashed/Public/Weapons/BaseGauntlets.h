@@ -14,8 +14,6 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnStartState, UGauntletData* /*Gauntlet*/);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnUpdateState, UGauntletData* /*Gauntlet*/, float /*DeltaTime*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnExitState, UGauntletData* /*Gauntlet*/);
 
-// Change the parameters from & to *, createdefaultsubobject the UGauntletData (hope it works), and make sure it's pointing to the same memory address by checking if lol changed
-
 USTRUCT(BlueprintType)
 struct FGauntletState
 {

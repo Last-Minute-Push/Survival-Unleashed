@@ -20,11 +20,11 @@ ABaseGauntlets::ABaseGauntlets()
 	Left                                      = CreateDefaultSubobject<UGauntletData>("Left");
 	Right                                     = CreateDefaultSubobject<UGauntletData>("Right");
 
-	Left->GauntletPivot  = GauntletPivotLeft  = CreateDefaultSubobject<USceneComponent>("GauntletPivotLeft");
+	Left->Pivot          = GauntletPivotLeft  = CreateDefaultSubobject<USceneComponent>("PivotLeft");
 	Left->Mesh           = MeshLeft           = CreateDefaultSubobject<USkeletalMeshComponent>("MeshLeft");
 	Left->BoxCollision   = BoxCollisionLeft   = CreateDefaultSubobject<UBoxComponent>("BoxCollisionLeft");
 
-	Right->GauntletPivot = GauntletPivotRight = CreateDefaultSubobject<USceneComponent>("GauntletPivotRight");
+	Right->Pivot         = GauntletPivotRight = CreateDefaultSubobject<USceneComponent>("PivotRight");
 	Right->Mesh          = MeshRight          = CreateDefaultSubobject<USkeletalMeshComponent>("MeshRight");
 	Right->BoxCollision  = BoxCollisionRight  = CreateDefaultSubobject<UBoxComponent>("BoxCollisionRight");
 
@@ -102,8 +102,8 @@ void ABaseGauntlets::BeginPlay()
 	// - Location -	
 
     // Width (DistanceBetweenGauntlets) and Radius
-	Left->GauntletPivot->SetRelativeLocation(FVector(DistanceBetweenGauntlets - ArcRadius, Radius, 0.f));
-	Right->GauntletPivot->SetRelativeLocation(FVector(-DistanceBetweenGauntlets + ArcRadius, Radius, 0.f));
+	Left->Pivot->SetRelativeLocation(FVector(DistanceBetweenGauntlets - ArcRadius, Radius, 0.f));
+	Right->Pivot->SetRelativeLocation(FVector(-DistanceBetweenGauntlets + ArcRadius, Radius, 0.f));
 	// Arc Radius
 	Left->Mesh->SetRelativeLocation(FVector(ArcRadius, 0.f, 0.f));
 	Right->Mesh->SetRelativeLocation(FVector(-ArcRadius, 0.f, 0.f));
@@ -167,9 +167,9 @@ void ABaseGauntlets::Retreat(UGauntletData* Gauntlet)
 void ABaseGauntlets::MoveGauntlets(UGauntletData* Gauntlet, float DeltaTime)
 {
 	// Updates the positioning of the Gauntlet weapons
-	Gauntlet->GauntletPivot->AddLocalRotation(FQuat(0.f, 0.f, ((Gauntlet->State == &StatePunch) ? Gauntlet->Direction : -Gauntlet->Direction) * DeltaTime, 1.f));
+	Gauntlet->Pivot->AddLocalRotation(FQuat(0.f, 0.f, ((Gauntlet->State == &StatePunch) ? Gauntlet->Direction : -Gauntlet->Direction) * DeltaTime, 1.f));
 	
-	float Angle = Gauntlet->GauntletPivot->GetRelativeRotation().Yaw;
+	float Angle = Gauntlet->Pivot->GetRelativeRotation().Yaw;
 	
 	if (Gauntlet->Direction < 0.f) // Is this using Right's direction?
 	{
@@ -192,7 +192,7 @@ void ABaseGauntlets::EndPunch(UGauntletData* Gauntlet)
 	// we can punch the same set of enemies we punched earlier with another punch.
 	HitActors.Reset();
 	Gauntlet->BoxCollision->SetGenerateOverlapEvents(false);
-	Gauntlet->GauntletPivot->SetRelativeRotation(FRotator(0.f, (Gauntlet->Direction < 0.f) ? -Range : Range, 0.f));
+	Gauntlet->Pivot->SetRelativeRotation(FRotator(0.f, (Gauntlet->Direction < 0.f) ? -Range : Range, 0.f));
 
 	// StateHitDelay will be active and keep the Gauntlet dormant until the
 	// delay timer runs out and activates this Gauntlet's retreat procedure
@@ -207,7 +207,7 @@ void ABaseGauntlets::EndRetreat(UGauntletData* Gauntlet)
 {
 	// End of the retreat.
 	// We clamp the rotation and set the next state.
-	Gauntlet->GauntletPivot->SetRelativeRotation(FRotator(0.f, 0.f, 0.f));
+	Gauntlet->Pivot->SetRelativeRotation(FRotator(0.f, 0.f, 0.f));
 	if (PunchCount >= PunchCountMax)
 	{
 		Gauntlet->State = &StateCooldown;
@@ -237,8 +237,8 @@ void ABaseGauntlets::StartWeapon()
 	// Resetting the location
 
 	// Width (DistanceBetweenGauntlets) and Radius
-	Left->GauntletPivot->SetRelativeLocation(FVector(DistanceBetweenGauntlets - ArcRadius, Radius, 0.f));
-	Right->GauntletPivot->SetRelativeLocation(FVector(-DistanceBetweenGauntlets + ArcRadius, Radius, 0.f));
+	Left->Pivot->SetRelativeLocation(FVector(DistanceBetweenGauntlets - ArcRadius, Radius, 0.f));
+	Right->Pivot->SetRelativeLocation(FVector(-DistanceBetweenGauntlets + ArcRadius, Radius, 0.f));
 	// Arc Radius
 	Left->Mesh->SetRelativeLocation(FVector(ArcRadius, 0.f, 0.f));
 	Right->Mesh->SetRelativeLocation(FVector(-ArcRadius, 0.f, 0.f));
@@ -272,9 +272,9 @@ void ABaseGauntlets::StopWeapon()
 void ABaseGauntlets::BrambleFists(UGauntletData* Gauntlet)
 {
 	// Projectile Properties
-	const FVector SpawnLocation = Gauntlet->Mesh->GetRelativeLocation();
-
-	const FVector SpawnDirectionOrig = Gauntlet->Mesh->GetRelativeRotation().Vector();
+	const FVector SpawnLocation = Gauntlet->Mesh->GetComponentLocation();
+	const FVector SpawnDirectionOrig = Gauntlet->Pivot->
+		GetComponentRotation().Vector().RotateAngleAxis(90.0, FVector::UpVector);
 
 	FProjectileLaunchParams Params;
 	Params.Origin = SpawnLocation;
@@ -288,7 +288,7 @@ void ABaseGauntlets::BrambleFists(UGauntletData* Gauntlet)
 
 	AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
 
-	// Launch the projectiles.
+	// Launch the rest of the projectiles.
 	float Angle = 0.f;
 	for (int i = 1; i < ShardAmount; ++i)
 	{
