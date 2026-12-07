@@ -62,7 +62,7 @@ void ABaseSpear::BeginPlay()
 		Speed            = 0.f;
 	}
 
-	if (EvolutionLevel > 0)
+	if (Type == EWeaponCategory::EBP_Spear && EvolutionLevel > 0)
 	{
 		OnWeaponAttack.AddDynamic(this, &ABaseSpear::JavelinRain);
 	}

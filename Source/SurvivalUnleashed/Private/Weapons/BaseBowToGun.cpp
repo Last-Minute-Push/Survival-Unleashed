@@ -72,7 +72,7 @@ void ABaseBowToGun::BeginPlay()
 		EvolutionLevel = 0;
 	}
 
-	ProjectileHitFunction = (EvolutionLevel > 0) ? "StormRifle" : "ApplyDamage";
+	ProjectileHitFunction = (Type == EWeaponCategory::EBP_BowToGun && EvolutionLevel > 0) ? "StormRifle" : "ApplyDamage";
 
 	// Location
 	Mesh->SetRelativeLocation(FVector(0.f, Radius, Height));
