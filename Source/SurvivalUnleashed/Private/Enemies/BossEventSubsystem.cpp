@@ -73,6 +73,17 @@ void UBossEventSubsystem::ReportBossPhase(int32 Phase)
 	OnBossPhaseChanged.Broadcast(BossPhase);
 }
 
+void UBossEventSubsystem::ReportBossChest(AActor* Chest)
+{
+	BossChest = Chest;
+}
+
+AActor* UBossEventSubsystem::GetBossChest() const
+{
+	AActor* Chest = BossChest.Get();
+	return Chest && !Chest->IsHidden() ? Chest : nullptr;
+}
+
 bool UBossEventSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -184,4 +195,4 @@ namespace BossEventDebug
 				}
 			}));
 }
-#endif
+#endif
