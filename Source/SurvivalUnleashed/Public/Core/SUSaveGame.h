@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "Core/LeaderboardEntry.h"
 #include "SUSaveGame.generated.h"
 
 /** Permanent progress. Only UPROPERTY fields are written to disk. */
@@ -11,7 +12,8 @@ class SURVIVALUNLEASHED_API USUSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 LatestVersion = 3;
+	static constexpr int32 LatestVersion = 4;
+	static constexpr int32 MaxLeaderboardEntries = 10;
 
 	UPROPERTY()
 	int32 SaveVersion = LatestVersion;
@@ -59,6 +61,9 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Diffculty")
 	float LastDiffculty = 1.0f;
+	// The best runs on this computer, best first, at most MaxLeaderboardEntries
+	UPROPERTY(BlueprintReadOnly, Category = "Records")
+	TArray<FLeaderboardEntry> Leaderboard;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Settings")
 	float MasterVolume = 1.f;
