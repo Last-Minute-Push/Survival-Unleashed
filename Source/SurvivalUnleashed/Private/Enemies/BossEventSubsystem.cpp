@@ -73,15 +73,41 @@ void UBossEventSubsystem::ReportBossPhase(int32 Phase)
 	OnBossPhaseChanged.Broadcast(BossPhase);
 }
 
-void UBossEventSubsystem::ReportBossChest(AActor* Chest)
+namespace
 {
-	BossChest = Chest;
+	// Collected chests go back to the pool hidden
+	bool IsChestWaiting(const AActor* Chest) { return Chest && !Chest->IsHidden(); }
 }
 
-AActor* UBossEventSubsystem::GetBossChest() const
+void UBossEventSubsystem::ReportBossChest(AActor* Chest)
 {
-	AActor* Chest = BossChest.Get();
-	return Chest && !Chest->IsHidden() ? Chest : nullptr;
+	// Forget collected chests first. A pooled chest can come back for a later boss, so AddUnique keeps it listed once.
+	BossChests.RemoveAll([](const TWeakObjectPtr<AActor>& Weak) { return !IsChestWaiting(Weak.Get()); });
+	if (Chest)
+	{
+		BossChests.AddUnique(Chest);
+	}
+}
+
+AActor* UBossEventSubsystem::GetNearestBossChest(const FVector& Location) const
+{
+	AActor* Nearest = nullptr;
+	float NearestDistSq = TNumericLimits<float>::Max();
+	for (const TWeakObjectPtr<AActor>& Weak : BossChests)
+	{
+		AActor* Chest = Weak.Get();
+		if (!IsChestWaiting(Chest))
+		{
+			continue;
+		}
+		const float DistSq = FVector::DistSquared2D(Chest->GetActorLocation(), Location);
+		if (DistSq < NearestDistSq)
+		{
+			NearestDistSq = DistSq;
+			Nearest = Chest;
+		}
+	}
+	return Nearest;
 }
 
 bool UBossEventSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const

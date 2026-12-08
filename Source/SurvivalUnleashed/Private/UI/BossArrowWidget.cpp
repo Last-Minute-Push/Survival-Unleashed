@@ -105,7 +105,9 @@ AActor* UBossArrowWidget::GetTarget(bool& bOutIsChest) const
 		}
 	}
 
-	if (AActor* Chest = Events->GetBossChest())
+	// Every uncollected chest counts (bosses can die faster than their chests get picked up); aim at the closest
+	const APawn * Pawn = GetOwningPlayerPawn();
+	if (AActor* Chest = Pawn ? Events->GetNearestBossChest(Pawn->GetActorLocation()) : nullptr)
 	{
 		bOutIsChest = true;
 		return Chest;
