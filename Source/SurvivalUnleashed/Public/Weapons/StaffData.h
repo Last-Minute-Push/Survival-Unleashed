@@ -26,6 +26,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Staff|Levels")
 	TArray<int32> ProjectilesPerLevel = { 1, 1, 2, 3, 3, 4 };
 
+	// Level required for tornado upgrade.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Levels", meta = (ClampMin = "0"))
+	int32 TornadoLevel = 7;
+
 	// Above 0: the first hit explodes and hits everything in this radius (Fire Staff)
 	UPROPERTY(EditDefaultsOnly, Category = "Staff|Effect", meta = (ClampMin = "0"))
 	float ExplosionRadius = 0.f;
@@ -47,6 +51,32 @@ public:
 	// Lightning: a beam system with a Vector user parameter named "BeamEnd".
 	UPROPERTY(EditDefaultsOnly, Category = "Staff|Effect")
 	TObjectPtr<UNiagaraSystem> HitEffect;
+
+	// Length of the tornado's pulse.
+	// Damage is handled between pulses.
+	// The tornado will deal damage to overlapping enemies only during pulses.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.1"))
+	float PulseLength;
+
+	// Radius of the tornado's pull. 
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	float PullRadius;
+
+	// Strength of the tornado's pull; capped at PullSpeedMax.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	float PullStrength;
+
+	// Max strength of the tornado's pull.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	float PullStrengthMax;
+
+	// Period of time the tornado will be active.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	float ActiveTime;
+
+	// Cooldown for the damage pulse.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	float DamageCooldown;
 
 	float GetLevelDamage(int32 Upgrade) const
 	{

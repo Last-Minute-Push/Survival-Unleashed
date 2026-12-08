@@ -2,7 +2,7 @@
 
 #include "Weapons/StaffWeapon.h"
 #include "Weapons/StaffData.h"
-#include "Weapons/ProjectileBase.h"
+#include "Weapons/TornadoBase.h"
 #include "Enemies/EnemyBase.h"
 #include "Enemies/HordeSubsystem.h"
 #include "Actor/UC_Player.h"
@@ -164,9 +164,29 @@ void AStaffWeapon::Attack()
 	Params.Speed = SD->ProjectileSpeed;
 	Params.Range = SD->ProjectileRange;
 	Params.Pierce = SD->ProjectilePierce;
+	Params.bStationary = (GetWeaponUpgrade() >= SD->TornadoLevel);
+
+	int32 i;
+	if (ATornadoBase* T = Cast<ATornadoBase>(SD->ProjectileType.GetDefaultObject()))
+	{
+		FTornadoLaunchParams TParams;
+		TParams.BaseParams      = MoveTemp(Params);
+		TParams.PulseLength     = SD->PulseLength;
+		TParams.PullRadius      = SD->PullRadius;
+		TParams.PullStrength    = SD->PullStrength;
+		TParams.PullStrengthMax = SD->PullStrengthMax;
+		TParams.ActiveTime      = SD->ActiveTime;
+		TParams.DamageCooldown  = SD->DamageCooldown;
+
+		ATornadoBase::Fire(GetWorld(), SD->ProjectileType.Get(), this, TParams,
+			FOnProjectileHit::CreateUObject(this, &AStaffWeapon::OnProjectileHit));
+	
+		// Skips the following loop; Params variable is now invalid.
+		i = Shots;
+	}
 
 	const FVector Origin = GetFireOrigin();
-	for (int32 i = 0; i < Shots; ++i)
+	for (i = 0; i < Shots; ++i)
 	{
 		// One shot per target, nearest first. Extra shots fan out around the targets, alternating sides.
 		const AEnemyBase* Target = Targets[i % Targets.Num()];
@@ -183,6 +203,7 @@ void AStaffWeapon::Attack()
 		// Fly level at the target's height so short enemies don't get shot over
 		Params.Origin = FVector(Origin.X, Origin.Y, TargetLocation.Z);
 		Params.Direction = Direction;
+
 		AProjectileBase::Fire(GetWorld(), SD->ProjectileType, this, Params,
 			FOnProjectileHit::CreateUObject(this, &AStaffWeapon::OnProjectileHit));
 	}
