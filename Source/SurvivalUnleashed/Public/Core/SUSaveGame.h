@@ -59,6 +59,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	float BestScore = 0.f;
 
+	UPROPERTY(BlueprintReadOnly, Category = "Difficulty")
+	float LastDifficulty = 1.0f;
 	// The best runs on this computer, best first, at most MaxLeaderboardEntries
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	TArray<FLeaderboardEntry> Leaderboard;
