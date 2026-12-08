@@ -21,7 +21,7 @@ ABaseWeapon::ABaseWeapon()
 
 	Pivot = CreateDefaultSubobject<USceneComponent>("Pivot");
 	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>("Mesh");
-	
+
 	SetRootComponent(Pivot);
 	Mesh->SetupAttachment(Pivot);
 
@@ -56,7 +56,7 @@ void ABaseWeapon::BeginPlay()
 			FOnOverlayUpdateFloat::CreateUFunction(this, "GetDamagePerSecond"), FOnOverlayResetValue::CreateUFunction(this, "ResetDamagePerSecond"));
 
 		Ovl->AttachToOverlay("Weapon Aim Priority", "Weapons", FName(WeaponName), FOnOverlayUpdateInt32::CreateUFunction(this, "GetAimPriority"));
-    }
+	}
 #endif
 }
 
@@ -77,10 +77,10 @@ void ABaseWeapon::SetParent(AUC_Player* P)
 /*static*/float ABaseWeapon::ComputeWeaponHit(UWeaponData* W, UPlayerStatsComponent* P/*, UEnemyStats* E*/)
 {
 	return W ? ComputeHitFromBase(W->Damage == 0 ? W->ProjectileDamage : W->Damage, P) : 0.f;
-	
+
 }
 
-/*static*/float ABaseWeapon::ComputeHitFromBase(float BaseDamage, UPlayerStatsComponent * P)
+/*static*/float ABaseWeapon::ComputeHitFromBase(float BaseDamage, UPlayerStatsComponent* P)
 {
 	if (IsValid(P)/*&& E*/)
 	{
@@ -115,32 +115,32 @@ void ABaseWeapon::ApplyDamage(AActor* Source, AActor* Target)
 	if (AEnemyBase* E = Cast<AEnemyBase>(Target))
 	{
 		//if (UEnemyData* EnemyData = E->GetEnemyData()) // For Elite and Armored enemy states - unused for now
-        //{
-		    float Damage = GetHitDamage();
+		//{
+		float Damage = GetHitDamage();
 
-     		TSubclassOf<UDamageType> const ValidDamageTypeClass = TSubclassOf<UDamageType>(UDamageType::StaticClass());
-	    	FDamageEvent DamageEvent(ValidDamageTypeClass);
+		TSubclassOf<UDamageType> const ValidDamageTypeClass = TSubclassOf<UDamageType>(UDamageType::StaticClass());
+		FDamageEvent DamageEvent(ValidDamageTypeClass);
 
-			if (ParentStats->GetLifeStealStat() > 0.0f)
+		if (ParentStats->GetLifeStealStat() > 0.0f)
+		{
+			float chance = FMath::FRand();
+			if (ParentStats->GetLifeStealStat() > chance)
 			{
-				float chance = FMath::FRand();
-				if (ParentStats->GetLifeStealStat() > chance)
+				if (float HealAmount = ParentStats->GetHealAmount() > 0.0f)
 				{
-					if (float HealAmount = ParentStats->GetHealAmount() > 0.0f)
-					{
-						Parent->TakeDamage(Parent->GetLifeStealHealAmount() * HealAmount, DamageEvent, GetInstigatorController(), this);
-					}
-					else
-					{
-						Parent->TakeDamage(Parent->GetLifeStealHealAmount(), DamageEvent, GetInstigatorController(), this);
-					}
+					Parent->TakeDamage(Parent->GetLifeStealHealAmount() * HealAmount, DamageEvent, GetInstigatorController(), this);
+				}
+				else
+				{
+					Parent->TakeDamage(Parent->GetLifeStealHealAmount(), DamageEvent, GetInstigatorController(), this);
 				}
 			}
+		}
 
-	    	Target->TakeDamage(Damage, DamageEvent, GetInstigatorController(), Source);
-	    	E->ApplyKnockback(Parent->GetActorLocation(), Data ? Data->Knockback : 0.f);
+		Target->TakeDamage(Damage, DamageEvent, GetInstigatorController(), Source);
+		E->ApplyKnockback(Parent->GetActorLocation(), Data ? Data->Knockback : 0.f);
 
-	    	OnWeaponHit.Broadcast(Damage);
+		OnWeaponHit.Broadcast(Damage);
 		//}
 	}
 }
@@ -168,7 +168,7 @@ void ABaseWeapon::PlayerLifeSteal(float Damage)
 }
 
 bool ABaseWeapon::FaceNearestEnemy(USceneComponent* ToRotate, AActor* WeaponParent,
-	              float ProjectileReach, bool bFlipRotation, bool bForce)
+	float ProjectileReach, bool bFlipRotation, bool bForce)
 {
 	if (!IsValid(ToRotate) || !IsValid(WeaponParent))
 	{
@@ -186,7 +186,7 @@ bool ABaseWeapon::FaceNearestEnemy(USceneComponent* ToRotate, AActor* WeaponPare
 	{
 		return false;
 	}
-	
+
 	// We create a normalized directional vector
 	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();
 
