@@ -22,6 +22,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) class UButtonBase* YesButton;
 	UPROPERTY(meta = (BindWidget)) class UButtonBase* NoButton;
 
+
 public:
 	UFUNCTION() void NoMenuButtonPressed();
 

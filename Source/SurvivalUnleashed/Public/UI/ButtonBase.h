@@ -40,7 +40,9 @@ public:
 	UFUNCTION() void SetButtonText(FText text);
 	UFUNCTION() void SetButtonFont(FSlateFontInfo FontInfo);
 	UFUNCTION() void SetButtonClickSFX(USoundBase* SFX);
-
+	UFUNCTION() void SetSelected(bool bSelected);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Selection") FLinearColor NormalColor;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Selection") FLinearColor SelectedColor = FLinearColor(0.1f, 0.1f, 0.1f);
 	
 	
 };

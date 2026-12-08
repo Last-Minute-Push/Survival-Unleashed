@@ -10,6 +10,7 @@
 class UCapsuleComponent;
 class UStaticMeshComponent;
 class AProjectileBase;
+class UEnemyBase;
 
 // Called once per enemy hit. Single-cast and reassigned on every launch, so a reused
 // projectile never keeps a binding from the weapon that fired it last time.
@@ -55,6 +56,12 @@ public:
 	// Launches the projectile. Called by Fire() after acquiring from the pool.
 	void Launch(AActor* OwningWeapon, const FProjectileLaunchParams& Params, FOnProjectileHit OnHit);
 
+	// Adds a target to the array of already hit targets.
+	void AddToHitList(const AActor* Target);
+
+	// Compares a target with all target already hit by the projectile.
+	bool HasBeenHit(const AActor* Target) const;
+
 	virtual void OnPoolAcquire_Implementation() override;
 	virtual void OnPoolRelease_Implementation() override;
 	virtual void Tick(float DeltaTime) override;
@@ -83,7 +90,7 @@ private:
 	void ReleaseToPool();
 
 	FOnProjectileHit HitCallback;
-	TArray<TWeakObjectPtr<AActor>> AlreadyHit;
+	TArray<TWeakObjectPtr<const AActor>> AlreadyHit;
 
 	FVector Direction = FVector::ForwardVector;
 	float Speed = 0.f;
