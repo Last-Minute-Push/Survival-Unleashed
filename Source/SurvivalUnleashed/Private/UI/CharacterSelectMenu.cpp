@@ -64,7 +64,7 @@ void UCharacterSelectMenu::NativeOnInitialized()
 					CharacterOption_3->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data3->UnlockCost)));
 					CharacterOption_4->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data4->UnlockCost)));
 				}
-				if (GI->GetLastDiffculty() == GI->HardMulti) {
+				if (GI->GetLastDifficulty() == GI->HardMulti) {
 					HardDiffButton();
 				}
 				else {
@@ -135,18 +135,22 @@ void UCharacterSelectMenu::BackButton()
 void UCharacterSelectMenu::NormalDiffButton()
 {
 	if (GI && NormalDifficulty && HardDifficulty) {
-		GI->SetDiffcultyNormal();
+		GI->SetDifficultyNormal();
 		NormalDifficulty->SetSelected(true);
+		NormalDifficulty->TheButton->SetColorAndOpacity(NormalSelectedColor);
 		HardDifficulty->SetSelected(false);
+		HardDifficulty->TheButton->SetColorAndOpacity(HardUnselectedColor);
 	}
 }
 
 void UCharacterSelectMenu::HardDiffButton()
 {
 	if (GI && NormalDifficulty && HardDifficulty) {
-		GI->SetDiffcultyHard();
+		GI->SetDifficultyHard();
 		NormalDifficulty->SetSelected(false);
+		NormalDifficulty->TheButton->SetColorAndOpacity(NormalUnselectedColor);
 		HardDifficulty->SetSelected(true);
+		HardDifficulty->TheButton->SetColorAndOpacity(HardSelectedColor);
 	}
 }
 

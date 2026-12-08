@@ -113,7 +113,7 @@ public:
 		else {
 			SetLastCharacter(FName("CHR_Wizard"));
 		}
-		SetLastDiffculty(DiffcultyMultilpier);
+		SetLastDifficulty(DifficultyMultiplier);
 		LoadLevelSafe(FirstLevelIndex);
 	}
 	UFUNCTION() void ReloadLevel();
@@ -168,13 +168,13 @@ public:
 	//----------------------------------------------------------------------//
 	// Level Handling
 	//----------------------------------------------------------------------//
-	float GetLastDiffculty();
-	void SetLastDiffculty(float Diffculty);
-	void SetDiffcultyNormal();
-	void SetDiffcultyHard();
-	float DiffcultyMultilpier = 1.0;
-	UPROPERTY(EditDefaultsOnly, Category = "Diffculty") float NormalMulti = 1.0f; //Keep 1 
-	UPROPERTY(EditDefaultsOnly, Category = "Diffculty") float HardMulti = 1.5f;
+	float GetLastDifficulty();
+	void SetLastDifficulty(float Difficulty);
+	void SetDifficultyNormal();
+	void SetDifficultyHard();
+	float DifficultyMultiplier = 1.0;
+	UPROPERTY(EditDefaultsOnly, Category = "Difficulty") float NormalMulti = 1.0f; //Keep 1 
+	UPROPERTY(EditDefaultsOnly, Category = "Difficulty") float HardMulti = 1.5f;
 
 
 	//----------------------------------------------------------------------//

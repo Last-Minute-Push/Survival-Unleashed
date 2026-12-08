@@ -204,6 +204,9 @@ void UUGI_SUGameInstance::LoadOrCreateSave()
 	// v3 added UnlockedCharacters and LastCharacter: empty is right for an old save (only the Villager)
 	// v4 added Leaderboard: an old save starts with an empty board
 
+	// The last difficulty picked, so the select screen and the next run start on it
+	DifficultyMultiplier = SaveData->LastDifficulty;
+
 	// Mark it current, or the fixups above run again on every load (and would wipe SpentPoints each time)
 	SaveData->SaveVersion = USUSaveGame::LatestVersion;
 	SaveProgress();
@@ -211,24 +214,26 @@ void UUGI_SUGameInstance::LoadOrCreateSave()
 	UE_LOG(LogGameInstance, Log, TEXT("Loaded save \"%s\": %d points, best time %.1f s."), *SaveSlotName, SaveData->UpgradePoints, SaveData->BestTime);
 }
 
-float UUGI_SUGameInstance::GetLastDiffculty()
+float UUGI_SUGameInstance::GetLastDifficulty()
 {
-	return SaveData->LastDiffculty;
+	return SaveData ? SaveData->LastDifficulty : NormalMulti;
 }
 
-void UUGI_SUGameInstance::SetLastDiffculty(float Diffculty)
+void UUGI_SUGameInstance::SetLastDifficulty(float Difficulty)
 {
-	SaveData->LastDiffculty = Diffculty;
+	if (!SaveData || SaveData->LastDifficulty == Difficulty) return;
+	SaveData->LastDifficulty = Difficulty;
+	SaveProgress();
 }
 
-void UUGI_SUGameInstance::SetDiffcultyNormal()
+void UUGI_SUGameInstance::SetDifficultyNormal()
 {
-	DiffcultyMultilpier = NormalMulti;
+	DifficultyMultiplier = NormalMulti;
 }
 
-void UUGI_SUGameInstance::SetDiffcultyHard()
+void UUGI_SUGameInstance::SetDifficultyHard()
 {
-	DiffcultyMultilpier = HardMulti;
+	DifficultyMultiplier = HardMulti;
 }
 
 void UUGI_SUGameInstance::SaveProgress()
@@ -249,13 +254,14 @@ void UUGI_SUGameInstance::RecordRunResults(const FRunResults& Results)
 	LastRunResults.PreviousBestLevel = SaveData->BestLevel;
 	LastRunResults.PreviousBestScore = SaveData->BestScore;
 	LastRunResults.bNewPersonalBest = Results.bVictory || Results.TimeSurvived > SaveData->BestTime;
-	LastRunResults.PointsEarned = Results.CalculatePoints() * DiffcultyMultilpier;
+	LastRunResults.PointsEarned = FMath::FloorToInt(Results.CalculatePoints() * DifficultyMultiplier);
+	LastRunResults.Difficulty = DifficultyMultiplier > NormalMulti ? FName(TEXT("Hard")) : FName(TEXT("Normal"));
 
 	SaveData->UpgradePoints += LastRunResults.PointsEarned;
 	SaveData->BestTime = FMath::Max(SaveData->BestTime, Results.TimeSurvived);
 	SaveData->BestKills = FMath::Max(SaveData->BestKills, Results.Kills);
 	SaveData->BestLevel = FMath::Max(SaveData->BestLevel, Results.LevelReached);
-	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints() * DiffcultyMultilpier);
+	SaveData->BestScore = FMath::Max(SaveData->BestScore, static_cast<float>(LastRunResults.PointsEarned));
 	LastRunResults.LeaderboardRank = AddToLeaderboard(MakeLeaderboardEntry(LastRunResults));
 	SaveProgress();
 	NotifyPointsChanged();

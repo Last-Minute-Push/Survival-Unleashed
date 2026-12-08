@@ -71,6 +71,18 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* NormalDifficulty;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* HardDifficulty;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalSelectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalUnselectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HardSelectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HardUnselectedColor;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FText PointsInfo;
 
 	UFUNCTION() void SetPointsText(int Ppoints);

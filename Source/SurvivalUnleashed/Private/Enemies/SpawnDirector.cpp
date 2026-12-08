@@ -264,18 +264,20 @@ AEnemyBase* ASpawnDirector::SpawnEnemy(TSubclassOf<AEnemyBase> Class, const FVec
 	++ActiveEnemyCount;
 	ActiveEnemies.Add(Enemy);
 
+	const float Difficulty = GI ? GI->DifficultyMultiplier : 1.f;
+
 	if (Timeline && !Enemy->IsA<ABossBase>())
 	{
 		const float Minutes = GetRunTime() / 60.f;
-		if (GI) {
-			Enemy->ApplyDifficulty(1.f + (Timeline->HealthScalePerMinute * GI->DiffcultyMultilpier) * Minutes,
-				1.f + (Timeline->DamageScalePerMinute * GI->DiffcultyMultilpier) * Minutes);
-		}
-		else {
-			Enemy->ApplyDifficulty(1.f + (Timeline->HealthScalePerMinute ) * Minutes,
-				1.f + (Timeline->DamageScalePerMinute ) * Minutes);
-		}
+
+		Enemy->ApplyDifficulty(Difficulty * (1.f + Timeline->HealthScalePerMinute * Minutes),
+			Difficulty * (1.f + Timeline->DamageScalePerMinute * Minutes));
 	}
+	else if (Timeline && Enemy->IsA<ABossBase>())
+	{
+		Enemy->ApplyDifficulty(Difficulty, Difficulty);
+	}
+
 	return Enemy;
 }
 
