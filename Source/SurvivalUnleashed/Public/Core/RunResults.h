@@ -27,6 +27,10 @@ struct FRunResults
 	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
 	bool bVictory = false;
 
+	// Set by the GameMode
+	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
+	FName Difficulty = FName(TEXT("Normal"));
+
 	// Filled in by the GameInstance when the run is recorded
 	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
 	int32 PointsEarned = 0;
@@ -42,6 +46,10 @@ struct FRunResults
 
 	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
 	bool bNewPersonalBest = false;
+
+	// 1-10 if the run made the leaderboard, 0 if it didn't
+	UPROPERTY(BlueprintReadOnly, Category = "Run Results")
+	int32 LeaderboardRank = 0;
 
 	/** floor(T/30) + floor(Kills/50) + 3 per Elite + 15 per boss (+50 victory) */
 	int32 CalculatePoints() const
