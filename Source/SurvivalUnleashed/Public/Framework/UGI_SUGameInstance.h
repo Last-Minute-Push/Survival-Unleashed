@@ -8,6 +8,7 @@
 #include "Components/AudioComponent.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Core/RunResults.h"
+#include "Core/LeaderboardEntry.h"
 #include "Weapons/WeaponData.h" // Focus enum
 #include "Utility/PlayerStatsComponent.h" // EPlayerStats
 #include "UI/ControlsMenu.h"
@@ -81,6 +82,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Permanent Upgrades") TObjectPtr<UPermanentUpgradeRules> UpgradeRules; //! SET IN EDITOR (DA_PermanentUpgrades)
 
 	void LoadOrCreateSave();
+
+	// Inserts a run in order and trims the board to 10. Returns its rank (1-10), or 0 if it didn't make it. Doesn't save.
+	int32 AddToLeaderboard(const FLeaderboardEntry & Entry);
+	FLeaderboardEntry MakeLeaderboardEntry(const FRunResults & Results) const;
 
 public:
 
@@ -172,6 +177,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Run Results") FRunResults GetLastRunResults() const { return LastRunResults; }
 
 	//----------------------------------------------------------------------//
+	// Leaderboard
+	//----------------------------------------------------------------------//
+	// The best runs on this computer, best first (empty before the first run). For the leaderboard screen.
+	const TArray<FLeaderboardEntry>&GetLeaderboard() const;
+
+	//----------------------------------------------------------------------//
 	// Permanent Upgrades
 	// Stores and saves the ranks. Costs, the rank cap and the focus rule come from UpgradeRules.
 	// The upgrade screen should use the EPlayerStats functions below; the FName ones are the storage layer under them.
@@ -222,6 +233,11 @@ public:
 	UFUNCTION(Exec) void SU_RefundAll();
 	UFUNCTION(Exec) void SU_ShowRanks();
 	UFUNCTION(Exec) void SU_SpendFocus(const FString& FocusName);
+
+	// Leaderboard testing: SU_AddRun 600 250 (seconds, kills), SU_ShowLeaderboard, SU_ClearLeaderboard
+	UFUNCTION(Exec) void SU_AddRun(float Seconds, int32 Kills);
+	UFUNCTION(Exec) void SU_ShowLeaderboard();
+	UFUNCTION(Exec) void SU_ClearLeaderboard();
 
 	// The player's controls. Owned here so gameplay never depends on the controls menu having been opened.
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
