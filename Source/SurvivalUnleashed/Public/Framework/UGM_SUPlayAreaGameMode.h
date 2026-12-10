@@ -88,6 +88,25 @@ protected:
 	
 	// Ends the run once: a death (from the player's OPL) or a victory (Gaia's Avatar dying)
 	void EndRun(bool bVictory);
+
+	// - Victory sequence: Gaia falls -> player invincible -> slow motion -> fade -> results -
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float VictoryTimeDilation = 0.25f;
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0"))
+	float VictorySlowMoSeconds = 2.f; // real seconds, not slowed ones
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0"))
+	float VictoryFadeSeconds = 1.f;
+	
+	FTimerHandle VictoryTimer;
+	bool bVictoryPending = false;
+	float VictoryRunTime = -1.f; // the run clock stops the moment she falls
+	
+	void BeginVictory();
+	void StartVictoryFade();
+	void FinishVictory();
+	
+	// Runs one frame after the player dies, so a win in that same frame takes priority
+	void ConfirmPlayerDeath();
 	
 	// Saves the run and returns what was saved, so the results screen shows the same numbers
 	FRunResults RecordRun(bool bVictory);

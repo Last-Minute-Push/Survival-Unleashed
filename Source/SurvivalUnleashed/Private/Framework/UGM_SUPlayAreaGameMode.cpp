@@ -12,8 +12,50 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "Core/SUSaveGame.h"
 #include "Kismet/GameplayStatics.h"
+#include "Camera/PlayerCameraManager.h"
 #include "UI/CountdownWidget.h"
 #include "Utility/PlayerStatsComponent.h"
+
+namespace
+{
+	// Kills Gaia's Avatar and lands a lethal hit on the player in the same frame.
+	//   SU_VictoryTie    -> Gaia dies first (tests the invincibility)
+	//   SU_VictoryTie 1  -> player is hit first (tests the one-frame wait)
+	FAutoConsoleCommandWithWorldAndArgs VictoryTieCmd(
+		TEXT("SU_VictoryTie"),
+		TEXT("Kill Gaia's Avatar and the player in the same frame. Arg 1 = the player is hit first."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+			{
+				if (!World)
+				{
+					return;
+				}
+				AGaiasAvatar* Gaia = nullptr;
+				for (TActorIterator<AGaiasAvatar> It(World); It; ++It)
+				{
+					if (!It->IsHidden()) // hidden = sitting in the pool
+					{
+						Gaia = *It;
+						break;
+					}
+				}
+				APawn* Player = UGameplayStatics::GetPlayerPawn(World, 0);
+				if (!Gaia || !Player)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("SU_VictoryTie: needs Gaia's Avatar on the field and a player"));
+					return;
+				}
+
+				APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
+				const bool bPlayerFirst = Args.Num() > 0 && Args[0].ToBool();
+				auto KillGaia = [&]() { UGameplayStatics::ApplyDamage(Gaia, 1.e9f, PC, nullptr, nullptr); };
+				auto KillPlayer = [&]() { UGameplayStatics::ApplyDamage(Player, 1.e9f, nullptr, Gaia, nullptr); };
+
+				if (bPlayerFirst) { KillPlayer(); KillGaia(); }
+				else { KillGaia();  KillPlayer(); }
+			}));
+}
+
 
 AUGM_SUPlayAreaGameMode::AUGM_SUPlayAreaGameMode()
 {
@@ -120,12 +162,30 @@ void AUGM_SUPlayAreaGameMode::SetPlayerControl(bool bEnabled)
 
 float AUGM_SUPlayAreaGameMode::GetRunTime() const
 {
+	if (VictoryRunTime >= 0.f)
+	{
+		return VictoryRunTime;
+	}
+
 	return bRunStarted ? GetWorld()->GetTimeSeconds() - RunStartTime : 0.f;
 }
 
 void AUGM_SUPlayAreaGameMode::RemovePlayer()
 {
-	EndRun(false);
+	if (bVictoryPending)
+	{
+		return;
+	}
+	// A lethal hit can land in the same frame Gaia dies but before her death is reported. Wait a frame so the win takes the tie.
+	GetWorldTimerManager().SetTimerForNextTick(this, &AUGM_SUPlayAreaGameMode::ConfirmPlayerDeath);
+}
+
+void AUGM_SUPlayAreaGameMode::ConfirmPlayerDeath()
+{
+	if (!bVictoryPending)
+	{
+		EndRun(false);
+	}
 }
 
 void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
@@ -159,6 +219,11 @@ void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
 
 void AUGM_SUPlayAreaGameMode::PlayerLevelUp()
 {
+	if (bVictoryPending || bRunEnded)
+	{
+		return;
+	}
+
 	CurrentPlayer->LevelUpPause();
 	LevelUpScreenObject->SetFourUpgrades();
 	LevelUpScreenObject->SetBossChestPick(CurrentPlayer->GetPlayerStatsComp()->GetBossChestPick(), UPlayerStatsComponent::BossChestPicks);
@@ -173,6 +238,11 @@ void AUGM_SUPlayAreaGameMode::PlayerLevelUp()
 
 void AUGM_SUPlayAreaGameMode::PlayerFocusUp()
 {
+	if (bVictoryPending || bRunEnded)
+	{
+		return;
+	}
+
 	CurrentPlayer->LevelUpPause();
 	LevelUpScreenObject->EnabledFocusScreen();
 	LevelUpScreenObject->AddToViewport();
@@ -224,7 +294,7 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 
 	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
 	{
-		EndRun(true);
+		BeginVictory();
 	}
 }
 
@@ -256,4 +326,67 @@ FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
 		GI->RecordRunResults(Results);
 	}
 	return Results;
+}
+
+void AUGM_SUPlayAreaGameMode::BeginVictory()
+{
+	if (bRunEnded || bVictoryPending)
+	{
+		return;
+	}
+	bVictoryPending = true;
+	VictoryRunTime = GetRunTime();
+
+	// From this moment nothing on the field can hurt the player. The game is paused once the results are up,
+	// so an hour of invincibility outlasts everything. GrantInvincibility never shortens a window, so a dash can't cut it short.
+	if (CurrentPlayer)
+	{
+		CurrentPlayer->GetPlayerStatsComp()->GrantInvincibility(3600.f);
+	}
+	// SetPlayerControl(false); // Uncomment to disable player controls during victory fade
+	if (SpawnDirector)
+	{
+		SpawnDirector->StopSpawning();
+	}
+
+	UGameplayStatics::SetGlobalTimeDilation(this, VictoryTimeDilation);
+
+	// Timers run on slowed time, so scale the delay to get real seconds
+	const float SlowMoGameSeconds = VictorySlowMoSeconds * VictoryTimeDilation;
+	if (SlowMoGameSeconds > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(VictoryTimer, this, &AUGM_SUPlayAreaGameMode::StartVictoryFade, SlowMoGameSeconds, false);
+	}
+	else
+	{
+		StartVictoryFade();
+	}
+}
+
+void AUGM_SUPlayAreaGameMode::StartVictoryFade()
+{
+	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		if (PC->PlayerCameraManager)
+		{
+			// Hold on black: the results screen draws over it
+			PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, VictoryFadeSeconds, FLinearColor::Black, false, true);
+		}
+	}
+
+	if (VictoryFadeSeconds > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(VictoryTimer, this, &AUGM_SUPlayAreaGameMode::FinishVictory, VictoryFadeSeconds, false);
+	}
+	else
+	{
+		FinishVictory();
+	}
+}
+
+void AUGM_SUPlayAreaGameMode::FinishVictory()
+{
+	EndRun(true); // saves, pauses, and shows the results as before
 }
