@@ -7,6 +7,21 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogButtonBase, Log, All);
 
+namespace
+{
+	// Flat rounded box: tint is the fill, outline drawn inside the edge
+	void StyleBrush(FSlateBrush& Brush, const FLinearColor& Fill, const FLinearColor& Outline, float Width, float Radius)
+	{
+		Brush.SetResourceObject(nullptr);
+		Brush.DrawAs = ESlateBrushDrawType::RoundedBox;
+		Brush.TintColor = FSlateColor(Fill);
+		Brush.OutlineSettings.Color = FSlateColor(Outline);
+		Brush.OutlineSettings.Width = Width;
+		Brush.OutlineSettings.CornerRadii = FVector4(Radius, Radius, Radius, Radius);
+		Brush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+	}
+}
+
 void UButtonBase::NativePreConstruct()
 {
 	Super::NativePreConstruct();
@@ -17,6 +32,8 @@ void UButtonBase::NativePreConstruct()
 		SetButtonFont(FInfo);
 		SetButtonClickSFX(ButtonClickedSFX);
 	}
+
+	ApplyAppearance();
 }
 
 void UButtonBase::NativeOnInitialized()
@@ -27,7 +44,7 @@ void UButtonBase::NativeOnInitialized()
 	{
 		TheButton->OnClicked.AddDynamic(this, &UButtonBase::HandleBackgroundClick);
 		TheButton->OnHovered.AddDynamic(this, &UButtonBase::HandleHoverSFX);
-		NormalColor = TheButton->GetColorAndOpacity();
+		NormalColor = TheButton->GetBackgroundColor();
 	}
 }
 
@@ -36,7 +53,7 @@ void UButtonBase::HandleBackgroundClick()
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
 		if (CurrentButtonClicked) {
-			
+
 			I->PlaySound(CurrentButtonClicked);
 		}
 		else
@@ -50,7 +67,7 @@ void UButtonBase::HandleBackgroundClick()
 	}
 
 	CodeButtonClick.Broadcast();
-	
+
 }
 
 void UButtonBase::HandleHoverSFX()
@@ -91,5 +108,22 @@ void UButtonBase::SetSelected(bool bSelected)
 	if (TheButton)
 	{
 		TheButton->SetBackgroundColor(bSelected ? SelectedColor : NormalColor);
+	}
+}
+
+void UButtonBase::ApplyAppearance()
+{
+	if (Info && bOverrideTextColor)
+	{
+		Info->SetColorAndOpacity(TextColor);
+	}
+
+	if (TheButton && bOverrideButtonStyle)
+	{
+		FButtonStyle Style = TheButton->GetStyle();
+		StyleBrush(Style.Normal, NormalFill, OutlineColor, OutlineWidth, CornerRadius);
+		StyleBrush(Style.Hovered, HoveredFill, HoveredOutlineColor, OutlineWidth, CornerRadius);
+		StyleBrush(Style.Pressed, PressedFill, HoveredOutlineColor, OutlineWidth, CornerRadius);
+		TheButton->SetStyle(Style);
 	}
 }
