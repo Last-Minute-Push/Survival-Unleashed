@@ -108,6 +108,16 @@ void AProjectileBase::Launch(AActor* OwningWeapon, const FProjectileLaunchParams
 	}
 }
 
+void AProjectileBase::AddToHitList(const AActor* Target)
+{
+	AlreadyHit.Add(Target);
+}
+
+bool AProjectileBase::HasBeenHit(const AActor* Target) const
+{
+	return AlreadyHit.Contains(Target);
+}
+
 void AProjectileBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -165,7 +175,7 @@ void AProjectileBase::HandleHit(AActor* Target)
 	}
 
 	AlreadyHit.Add(Target);
-	HitCallback.ExecuteIfBound(GetOwner(), Target);
+	HitCallback.ExecuteIfBound(this, Target);
 
 	if (HitsRemaining != INDEX_NONE && --HitsRemaining <= 0)
 	{

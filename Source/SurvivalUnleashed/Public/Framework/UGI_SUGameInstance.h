@@ -113,7 +113,7 @@ public:
 		else {
 			SetLastCharacter(FName("CHR_Wizard"));
 		}
-
+		SetLastDifficulty(DifficultyMultiplier);
 		LoadLevelSafe(FirstLevelIndex);
 	}
 	UFUNCTION() void ReloadLevel();
@@ -164,6 +164,18 @@ public:
 		// Debug Overlay Database
 		//----------------------------------------------------------------------//
 	UFUNCTION() inline UDebugOverlayDatabase* GetOverlayDatabase() const { return OverlayDatabase; }
+
+	//----------------------------------------------------------------------//
+	// Level Handling
+	//----------------------------------------------------------------------//
+	float GetLastDifficulty();
+	void SetLastDifficulty(float Difficulty);
+	void SetDifficultyNormal();
+	void SetDifficultyHard();
+	float DifficultyMultiplier = 1.0;
+	UPROPERTY(EditDefaultsOnly, Category = "Difficulty") float NormalMulti = 1.0f; //Keep 1 
+	UPROPERTY(EditDefaultsOnly, Category = "Difficulty") float HardMulti = 1.5f;
+
 
 	//----------------------------------------------------------------------//
 	// Save / Run Results

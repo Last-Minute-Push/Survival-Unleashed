@@ -458,7 +458,7 @@ bool UWeaponSubsystem::GetNearestEnemies(const FAimPriority& Params, FNearbyPlay
 	const AUC_Player* Player = Params.Player.Get();
 	if (bCanRun && Player)
 	{
-		Horde->GetNearestEnemies(Player->GetActorLocation(), LastMaxRange, LastNearby->Nearby);
+		Horde->GetNearestEnemies(Player->GetActorLocation(), LastMaxRange, -1, LastNearby->Nearby);
 	}
 
 	return bCanRun;

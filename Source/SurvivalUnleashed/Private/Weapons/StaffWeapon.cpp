@@ -233,7 +233,7 @@ void AStaffWeapon::HitEnemy(AActor* Source, AEnemyBase* Enemy)
 		return;
 	}
 
-	ApplyDamage(Source, Enemy); // damage, life steal, knockback (Data->Knockback), OnWeaponHit
+	ApplyDamage(Source->GetOwner(), Enemy); // damage, life steal, knockback (Data->Knockback), OnWeaponHit
 
 	// The hit may have killed it and sent it back to the pool
 	const UStaffData* SD = GetStaffData();
