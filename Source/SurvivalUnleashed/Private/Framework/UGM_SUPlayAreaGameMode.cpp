@@ -9,6 +9,7 @@
 #include "Enemies/SpawnDirector.h"
 #include "Enemies/BossBase.h"
 #include "Enemies/GaiasAvatar.h"
+#include "Enemies/BossEventSubsystem.h"
 #include "Core/SUSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/CountdownWidget.h"
@@ -144,39 +145,7 @@ void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
 	if (ResultScreenObject) {
 		if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
 		{
-			if (CurrentPlayer->PlayerHUD->Timer > GI->GetLastRunResults().PreviousBestTime) {
-
-				ResultScreenObject->SetTextTimer(FText::FromString(CurrentPlayer->PlayerHUD->GetCurrentTimer().ToString() + FString(TEXT(" (New Personal Best!)"))));
-			}
-			else {
-				ResultScreenObject->SetTextTimer(CurrentPlayer->PlayerHUD->GetCurrentTimer());
-			}
-			if (RunKills > GI->GetLastRunResults().PreviousBestKills) {
-				FText EnemyCount = FText::FromString(FString(TEXT("Enemies Killed: ") + FString(FString::FromInt(RunKills)) + FString(TEXT(" (New Personal Best!)"))));
-				ResultScreenObject->SetTextEnemyKilled(EnemyCount);
-			}
-			else {
-				FText EnemyCount = FText::FromString(FString(TEXT("Enemies Killed: ") + FString(FString::FromInt(RunKills))));
-				ResultScreenObject->SetTextEnemyKilled(EnemyCount);
-			}
-			if (CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel() > GI->GetLastRunResults().PreviousBestLevel) {
-				FText LevelReached = FText::FromString(FString(TEXT("Your character reached level ") + FString(FString::FromInt(CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel()) + FString(TEXT("!")) + FString(TEXT(" (New Personal Best!)")))));
-				ResultScreenObject->SetTextlevelReached(LevelReached);
-			}
-			else {
-				FText LevelReached = FText::FromString(FString(TEXT("Your character reached level ") + FString(FString::FromInt(CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel()) + FString(TEXT("!")))));
-				ResultScreenObject->SetTextlevelReached(LevelReached);
-			}
-			const int32 Points = GI->GetLastRunResults().PointsEarned; // includes Hard's bonus
-			if (Points > GI->GetLastRunResults().PreviousBestScore) {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Points)) + FString(TEXT(" (New Personal Best!)"))));
-				ResultScreenObject->SetTextScore(ScoreGot);
-			}
-			else {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Points))));
-				ResultScreenObject->SetTextScore(ScoreGot);
-			}
-
+			ResultScreenObject->ShowResults(GI->GetLastRunResults(), GI->GetUpgradePoints());
 			ResultScreenObject->AddToViewport();
 			CurrentPlayer->PlayerLost();
 			FInputModeUIOnly InputModeData;
@@ -257,11 +226,6 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 	{
 		EndRun(true);
 	}
-
-	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
-	{
-		EndRun(true);
-	}
 }
 
 FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
@@ -273,6 +237,16 @@ FRunResults AUGM_SUPlayAreaGameMode::RecordRun(bool bVictory)
 	Results.ElitesKilled = RunEliteKills;
 	Results.bVictory = bVictory;
 	Results.LevelReached = CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel();
+
+	UPlayerStatsComponent* Stats = CurrentPlayer->GetPlayerStatsComp();
+	Results.FocusPointsSpent = FMath::RoundToInt(Stats->GetIntelligence() + Stats->GetBarbaric() + Stats->GetModern());
+
+	// A death during a boss fight remembers who did it (SCRUM-711)
+	const UBossEventSubsystem* BossEvents = GetWorld()->GetSubsystem<UBossEventSubsystem>();
+	if (!bVictory && BossEvents && BossEvents->IsBossActive())
+	{
+		Results.EndedBy = BossEvents->GetBossName();
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("Run ended (%s): %.1f s, %d kills, %d points"), bVictory ? TEXT("victory") : TEXT("death"),
 		Results.TimeSurvived, Results.Kills, Results.CalculatePoints());
