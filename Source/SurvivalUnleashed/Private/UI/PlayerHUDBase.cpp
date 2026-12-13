@@ -15,6 +15,15 @@
 DEFINE_LOG_CATEGORY_STATIC(LogPlayerHUD, Log, All);
 
 
+void UPlayerHUDBase::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+
+	OnWarningFinish.BindDynamic(this, &UPlayerHUDBase::SpawnBossInfo);
+
+	BindToAnimationFinished(BossWarningAnimation, OnWarningFinish);
+}
+
 void UPlayerHUDBase::NativeConstruct()
 {
 	Super::NativeConstruct();
@@ -188,24 +197,27 @@ void UPlayerHUDBase::PlayHealFeedback()
 	}
 }
 
-void UPlayerHUDBase::SpawnBossInfo(const FText& BossName, float MaxHealth)
+void UPlayerHUDBase::SpawnBossInfo()
 {
 	BossHUDHolder->SetVisibility(ESlateVisibility::Visible);
-	BossNameText->SetText(BossName);
+	BossNameText->SetText(CurrentBossName);
 	BossHealthBar->SetPercent(1.f);
 	BossHealthCounter->SetText(FText::Format(FText::FromString(TEXT("{0} {1} {2} {3}")), FText::FromString("Health : "),
-		FText::AsNumber(FMath::CeilToInt(MaxHealth)), FText::FromString("/"), FText::AsNumber(FMath::CeilToInt(MaxHealth))));
+		FText::AsNumber(FMath::CeilToInt(CurrentMaxHealth)), FText::FromString("/"), FText::AsNumber(FMath::CeilToInt(CurrentMaxHealth))));
 }
 
 void UPlayerHUDBase::ChangeBossHealth(float CurrentHealth, float MaxHealth)
 {
-	BossHealthBar->SetPercent(CurrentHealth / MaxHealth);
-	BossHealthCounter->SetText(FText::Format(FText::FromString(TEXT("{0} {1} {2} {3}")), FText::FromString("Health : "),
-		FText::AsNumber(FMath::CeilToInt(CurrentHealth)), FText::FromString("/"), FText::AsNumber(FMath::CeilToInt(MaxHealth))));
+	if (BossHUDHolder->Visibility == ESlateVisibility::Visible) {
+		BossHealthBar->SetPercent(CurrentHealth / MaxHealth);
+		BossHealthCounter->SetText(FText::Format(FText::FromString(TEXT("{0} {1} {2} {3}")), FText::FromString("Health : "),
+			FText::AsNumber(FMath::CeilToInt(CurrentHealth)), FText::FromString("/"), FText::AsNumber(FMath::CeilToInt(MaxHealth))));
+	}
 }
 
 void UPlayerHUDBase::BossDeathInfo()
 {
+	PlayAnimation(BossDefeatAnimation);
 	BossHUDHolder->SetVisibility(ESlateVisibility::Hidden);
 }
 
@@ -264,6 +276,15 @@ void UPlayerHUDBase::SetStatsText(EPlayerStats ChosenStats, int32 Ranks)
 void UPlayerHUDBase::SetWeaponSlots(EWeaponCategory category, int level)
 {
 	WeaponSlots->SetWeaponSlot(category, level);
+}
+
+void UPlayerHUDBase::SetBossWarning(const FText& BossName, float MaxHealth)
+{
+	CurrentBossName = BossName;
+	CurrentMaxHealth = MaxHealth;
+	FText CurrentString = FText::Format(FText::FromString(TEXT("Incoming : {0}")), BossName);
+	BossWarningText->SetText(CurrentString);
+	PlayAnimation(BossWarningAnimation);	
 }
 
 FText UPlayerHUDBase::GetCurrentTimer()

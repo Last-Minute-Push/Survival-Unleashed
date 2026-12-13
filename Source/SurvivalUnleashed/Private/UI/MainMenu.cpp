@@ -8,6 +8,7 @@
 #include "UI/CharacterSelectMenu.h"
 #include "UI/Credits.h"
 #include "UI/QuitConfirmation.h"
+#include "UI/LoadingScreen.h"
 #include "Framework/UPC_SUMainMenuPlayerController.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include"../SurvivalUnleashed.h"
@@ -47,6 +48,28 @@ void UMainMenu::NativeOnInitialized()
 
 void UMainMenu::PlayButtonPressed()
 {
+	if (LoadingScreenClass)
+	{
+		LoadingScreenHud = CreateWidget<ULoadingScreen>(GetOwningPlayer(), LoadingScreenClass);
+
+		if (LoadingScreenHud)
+		{
+			LoadingScreenHud->AddToViewport();
+			GetOwningPlayer()->GetWorldTimerManager().SetTimer(LoadTimerHandle, this, &UMainMenu::CreateCharacterMenu, .5f);
+		}
+		else
+		{
+			UE_LOG(LogMainMenu, Error, TEXT("Loading Screen Hud has not been properly created. Check back on PlayButtonPressed Function in MainMenu.cpp"))
+		}
+	}
+	else
+	{
+		UE_LOG(LogMainMenu, Error, TEXT("The Loading Screen Class is not set.Please check the Main Menu Blueprint and make sure the class is set!"))
+	}
+}
+
+void UMainMenu::CreateCharacterMenu()
+{
 	if (!CharacterSelectHud)
 	{
 		CharacterSelectHud = CreateWidget<UCharacterSelectMenu>(GetOwningPlayer(), CharSelectHUDClass);
@@ -58,7 +81,7 @@ void UMainMenu::PlayButtonPressed()
 		UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 		if (CharacterSelectHud->PlayButton) {
 			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(this, &UMainMenu::EndMainMenuMusic);
-			CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+			//CharacterSelectHud->PlayButton->CodeButtonClick.AddUniqueDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
 		}
 		CharacterSelectHud->SetIsFocusable(true);
 		CharacterSelectHud->OnClosed.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
@@ -67,6 +90,11 @@ void UMainMenu::PlayButtonPressed()
 	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
 	CharacterSelectHud->RefreshPoints();
 	CharacterSelectHud->AddToViewport();
+
+	if (LoadingScreenHud)
+	{
+		LoadingScreenHud->RemoveFromParent();
+	}
 }
 
 void UMainMenu::SettingsButtonPressed()

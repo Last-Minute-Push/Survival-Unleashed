@@ -19,7 +19,7 @@ class SURVIVALUNLEASHED_API UGauntletData : public UPrimaryDataAsset
 public:
 	FGauntletState*                                                                   State = nullptr;
 	UPROPERTY(EditDefaultsOnly) float                                                 Direction;
-	UPROPERTY(EditDefaultsOnly) TObjectPtr<USceneComponent>                           GauntletPivot;
+	UPROPERTY(EditDefaultsOnly) TObjectPtr<USceneComponent>                           Pivot;
 	UPROPERTY(EditDefaultsOnly) TObjectPtr<USkeletalMeshComponent>                    Mesh;
 	UPROPERTY(EditDefaultsOnly) TObjectPtr<UBoxComponent>                             BoxCollision;
 };

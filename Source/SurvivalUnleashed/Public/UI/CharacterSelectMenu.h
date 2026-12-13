@@ -21,7 +21,7 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 {
 	GENERATED_BODY()
 	
-
+	UCharacterSelectMenu();
 
 	virtual void NativePreConstruct() override;
 
@@ -34,14 +34,23 @@ class SURVIVALUNLEASHED_API UCharacterSelectMenu : public UHUDBase
 	UFUNCTION() void ChooseCharacterR();
 	UFUNCTION() void ChooseCharacterW();
 	UFUNCTION() void BackButton();
+	UFUNCTION() void CreateLoadingScreenandLoadFirstLevel();
+	UFUNCTION() void LoadLevelFromMenu();
+
+
+	UFUNCTION() void NormalDiffButton();
+	UFUNCTION() void HardDiffButton();
 
 	void ChooseOrUnlock(UCharacterButton* Option, class UBalancedPlayerDataAsset* Data, FName CharacterId);
 
 	UPROPERTY() UUGI_SUGameInstance* GI;
 
+	UPROPERTY(EditDefaultsOnly) TSubclassOf<UUserWidget> LoadScreenClass;
+	UPROPERTY() TObjectPtr<class ULoadingScreen> LoadingScreenHud;
+
+	FTimerHandle Timer;
+
 public:
-
-
 
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UCharacterButton* CharacterOption_1;
@@ -59,6 +68,20 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* BackUpgradeButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* PlayButton;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* NormalDifficulty;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* HardDifficulty;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalSelectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalUnselectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HardSelectedColor;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HardUnselectedColor;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FText PointsInfo;
 
@@ -69,6 +92,8 @@ public:
 	UFUNCTION() void ShowSelection();
 
 	UFUNCTION() void RefreshPoints();
+
+
 
 	UPROPERTY(BlueprintAssignable, Category = "Character Select")
 	FOnCharacterSelectClosed OnClosed;

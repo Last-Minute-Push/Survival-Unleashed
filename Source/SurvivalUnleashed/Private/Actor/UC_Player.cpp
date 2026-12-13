@@ -101,7 +101,6 @@ void AUC_Player::BeginPlay()
 				PlayerStatsComponent->OnLevelUp.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetLevelAndExp);
 				PlayerStatsComponent->OnLevelUp.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetLevelAndExp);
 				PlayerStatsComponent->OnRadUpdate.BindDynamic(this, &AUC_Player::UpdatePickUpRadius);
-				
 				PlayerStatsComponent->OnWeaponUpgrade.AddDynamic(this, &AUC_Player::SetWeapon);
 				PlayerStatsComponent->OnStatUI.AddDynamic(PlayerHUD, &UPlayerHUDBase::SetStatsText);
 
@@ -177,7 +176,7 @@ void AUC_Player::BeginPlay()
 
 	if (BossEventSubsystem)
 	{
-		BossEventSubsystem->OnBossSpawned.AddUObject(PlayerHUD, &UPlayerHUDBase::SpawnBossInfo);
+		BossEventSubsystem->OnBossSpawned.AddUObject(PlayerHUD, &UPlayerHUDBase::SetBossWarning);
 		BossEventSubsystem->OnBossHealthChanged.AddUObject(PlayerHUD, &UPlayerHUDBase::ChangeBossHealth);
 		BossEventSubsystem->OnBossDied.AddUObject(PlayerHUD, &UPlayerHUDBase::BossDeathInfo);
 	}

@@ -111,14 +111,14 @@ int32 AStaffWeapon::GetShotCount() const
 	return FMath::Max(Shots, 1);
 }
 
-void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets) const
+void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets, bool bNearest) const
 {
 	OutTargets.Reset();
 	FAimPriority Aim;
 	Aim.bFillToCount = false;
 	Aim.EnemyCount = Count;
 	Aim.MaxRange = Range;
-	Aim.bNearest = false;
+	Aim.bNearest = bNearest;
 	Aim.Player = Parent;
 	Aim.WeaponID = GetWeaponID();
 	WeaponSystem->GetNearestEnemies(Aim, OutTargets);
@@ -150,22 +150,18 @@ void AStaffWeapon::Attack()
 		return;
 	}
 
-	const int32 Shots = GetShotCount();
-	TArray<const AEnemyBase*> Targets;
-	FindTargets(Shots, SD->ProjectileRange, Targets);
-	if (Targets.IsEmpty())
-	{
-		return; // nothing in range; try again next cooldown
-	}
-
 	FProjectileLaunchParams Params;
 	Params.Speed = SD->ProjectileSpeed;
 	Params.Range = SD->ProjectileRange;
 	Params.Pierce = SD->ProjectilePierce;
 	Params.bStationary = (GetWeaponUpgrade() >= SD->TornadoLevel);
 
+	const int32 Shots = GetShotCount();
+	TArray<const AEnemyBase*> Targets;
 	if (Params.bStationary)
 	{
+		FindTargets(Shots, SD->ProjectileRange, Targets, true);
+
 		FAimPriority Aim;
 		Aim.Player = Parent;
 		Aim.bNearest = false;
@@ -182,7 +178,7 @@ void AStaffWeapon::Attack()
 		TParams.PullStrength      = SD->PullStrength;
 		TParams.PullStrengthMin   = SD->PullStrengthMin;
 		TParams.PullStrengthMax   = SD->PullStrengthMax;
-		TParams.LifeTime        = SD->LifeTime;
+		TParams.LifeTime          = SD->LifeTime;
 		TParams.DamageCooldown    = SD->DamageCooldown;
 		TParams.PullEffectOffset  = SD->PullEffectOffset;
 		TParams.PullEffectSpeed   = SD->PullEffectSpeed;
@@ -193,6 +189,12 @@ void AStaffWeapon::Attack()
 	
 		// We return: params variable is now invalid.
 		return;
+	}
+
+	FindTargets(Shots, SD->ProjectileRange, Targets);
+	if (Targets.IsEmpty())
+	{
+		return; // nothing in range; try again next cooldown
 	}
 
 	const FVector Origin = GetFireOrigin();
@@ -264,7 +266,7 @@ void AStaffWeapon::HitEnemy(AActor* Source, AEnemyBase* Enemy)
 		return;
 	}
 
-	ApplyDamage(Source, Enemy); // damage, life steal, knockback (Data->Knockback), OnWeaponHit
+	ApplyDamage(Source->GetOwner(), Enemy); // damage, life steal, knockback (Data->Knockback), OnWeaponHit
 
 	// The hit may have killed it and sent it back to the pool
 	const UStaffData* SD = GetStaffData();

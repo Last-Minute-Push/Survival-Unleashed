@@ -33,7 +33,7 @@ public:
 	void GetEnemiesInRadius(const FVector& Location, float Radius, TArray<const AEnemyBase*>& OutEnemies) const;
 
 	// Up to Count enemies within MaxRange, closest first
-	void GetNearestEnemies(const FVector& Location, float MaxRange, TArray<const AEnemyBase*>& OutEnemies) const;
+	void GetNearestEnemies(const FVector& Location, float MaxRange, int32 Count, TArray<const AEnemyBase*>& OutEnemies) const;
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;

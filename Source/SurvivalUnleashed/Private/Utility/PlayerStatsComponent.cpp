@@ -144,7 +144,7 @@ void UPlayerStatsComponent::BalancedCheck()
 		int bar = GetBarbaric();
 		int result1 = mod - inte;
 		int result2 = inte - bar;
-		int result3 = bar - inte;
+		int result3 = bar - mod;
 		if ((result1 < 3 && result1 > -3) && (result2 < 3 && result2 > -3) && (result3 < 3 && result3 > -3)) {
 			BalancedPassive = true;
 		}
@@ -686,7 +686,7 @@ float UPlayerStatsComponent::GetIntelligencePercent()
 		return (Intelligence * 0.1f);
 	}
 	if (BalancedPassive) {
-		return (Intelligence * 0.75f);
+		return (Intelligence * 0.075f);
 	}
 	return (Intelligence * 0.05f);
 }
@@ -716,7 +716,7 @@ float UPlayerStatsComponent::GetBarbaricPercent()
 		return (Barbaric * 0.1f);
 	}
 	if (BalancedPassive) {
-		return (Barbaric * 0.75f);
+		return (Barbaric * 0.075f);
 	}
 	return (Barbaric * 0.05f);
 }
@@ -746,7 +746,7 @@ float UPlayerStatsComponent::GetModernPercent()
 		return (Modern * 0.1f);
 	}
 	if (BalancedPassive) {
-		return (Modern * 0.75f);
+		return (Modern * 0.075f);
 	}
 	return (Modern * 0.05f);
 }
@@ -786,6 +786,7 @@ void UPlayerStatsComponent::ApplyPermanentUpgrades()
 	SetIntelligence(GetIntelligence() + GI->GetPermanentFocus(Focus::Intelligence));
 	SetBarbaric(GetBarbaric() + GI->GetPermanentFocus(Focus::Barbaric));
 	SetModern(GetModern() + GI->GetPermanentFocus(Focus::Modern));
+	BalancedCheck();
 }
 
 float UPlayerStatsComponent::GetCurrLevel()

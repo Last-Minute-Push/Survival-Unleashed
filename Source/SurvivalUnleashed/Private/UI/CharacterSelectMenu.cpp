@@ -2,10 +2,18 @@
 
 
 #include "UI/CharacterSelectMenu.h"
+#include "UI/LoadingScreen.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Components/TextBlock.h"
 #include "Actor/BalancedPlayerDataAsset.h"
 #include "Components/Image.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogCharacterSelect, Log, All);
+
+UCharacterSelectMenu::UCharacterSelectMenu()
+{
+	ZOrderLayer = 0;
+}
 
 void UCharacterSelectMenu::NativePreConstruct()
 {
@@ -22,9 +30,14 @@ void UCharacterSelectMenu::NativeOnInitialized()
 		CharacterOption_2->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterF);
 		CharacterOption_3->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterR);
 		CharacterOption_4->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::ChooseCharacterW);
-		if (BackUpgradeButton && PlayButton && GI) {
-			PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+		if (BackUpgradeButton && PlayButton && NormalDifficulty && HardDifficulty && GI) {
+			//PlayButton->CodeButtonClick.AddDynamic(GI, &UUGI_SUGameInstance::LoadFirstLevel);
+			//PlayButton is now binded to this new function, which spawns a widget that displays the loading screen.
+			//After a half second delay, it should actually load the level. The reason is because on good hardware, it loads the level super fast.
+			PlayButton->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::CreateLoadingScreenandLoadFirstLevel);
 			BackUpgradeButton->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::BackButton);
+			NormalDifficulty->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::NormalDiffButton);
+			HardDifficulty->CodeButtonClick.AddDynamic(this, &UCharacterSelectMenu::HardDiffButton);
 		}
 		if (CharacterImage2 && CharacterImage3 && CharacterImage4) {
 			CharacterOption_2->CharacterImage->SetBrushFromTexture(CharacterImage2);
@@ -50,6 +63,12 @@ void UCharacterSelectMenu::NativeOnInitialized()
 					CharacterOption_2->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data2->UnlockCost)));
 					CharacterOption_3->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data3->UnlockCost)));
 					CharacterOption_4->SetPriceText(FText::FromString("Cost: " + FString::FromInt((int)Data4->UnlockCost)));
+				}
+				if (GI->GetLastDifficulty() == GI->HardMulti) {
+					HardDiffButton();
+				}
+				else {
+					NormalDiffButton();
 				}
 			}
 		}
@@ -113,6 +132,51 @@ void UCharacterSelectMenu::BackButton()
 	OnClosed.Broadcast();
 }
 
+void UCharacterSelectMenu::NormalDiffButton()
+{
+	if (GI && NormalDifficulty && HardDifficulty) {
+		GI->SetDifficultyNormal();
+		NormalDifficulty->SetSelected(true);
+		NormalDifficulty->TheButton->SetColorAndOpacity(NormalSelectedColor);
+		HardDifficulty->SetSelected(false);
+		HardDifficulty->TheButton->SetColorAndOpacity(HardUnselectedColor);
+	}
+}
+
+void UCharacterSelectMenu::HardDiffButton()
+{
+	if (GI && NormalDifficulty && HardDifficulty) {
+		GI->SetDifficultyHard();
+		NormalDifficulty->SetSelected(false);
+		NormalDifficulty->TheButton->SetColorAndOpacity(NormalUnselectedColor);
+		HardDifficulty->SetSelected(true);
+		HardDifficulty->TheButton->SetColorAndOpacity(HardSelectedColor);
+	}
+}
+
+void UCharacterSelectMenu::CreateLoadingScreenandLoadFirstLevel()
+{
+	LoadingScreenHud = CreateWidget<ULoadingScreen>(GetOwningPlayer(), LoadScreenClass);
+
+	if (LoadingScreenHud)
+	{
+		LoadingScreenHud->AddToViewport();
+		GetOwningPlayer()->GetWorldTimerManager().SetTimer(Timer, this, &UCharacterSelectMenu::LoadLevelFromMenu, .5f);
+	}
+	else
+	{
+		UE_LOG(LogCharacterSelect, Error, TEXT("Could not create the Loading Screen Hud; is LoadScreenClass set?"));
+		GI->LoadFirstLevel();
+	}
+}
+
+void UCharacterSelectMenu::LoadLevelFromMenu()
+{
+	if (GI)
+	{
+		GI->LoadFirstLevel();
+	}
+}
 
 void UCharacterSelectMenu::SetPointsText(int Ppoints)
 {

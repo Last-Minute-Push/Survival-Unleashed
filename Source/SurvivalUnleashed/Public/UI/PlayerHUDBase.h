@@ -16,6 +16,10 @@ class SURVIVALUNLEASHED_API UPlayerHUDBase : public UHUDBase
 	GENERATED_BODY()
 
 protected:
+	FWidgetAnimationDynamicEvent OnWarningFinish;
+
+	virtual void NativeOnInitialized() override;
+
 	virtual void NativeConstruct() override;
 
 	void UpdateTimer(float TimePassed);
@@ -29,7 +33,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* BossHealthBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossHealthCounter;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossNameText;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossWarningText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UHorizontalBox* BossHUDHolder;
+	
 	//---EXP---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* EXPBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* EXPGainCounter;
@@ -51,8 +57,13 @@ protected:
 	//---HUD ANIMATIONS---
 	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* Fading;
 	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* FadingHeal;
+	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* BossWarningAnimation;
+	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* BossDefeatAnimation;
 	//---GETRANKNAME: Get the according index in the widget switcher based on weapon category---
 	FText GetRankName(EPlayerStats Stats);
+
+	FText CurrentBossName;
+	float CurrentMaxHealth;
 
 public:
 	//---SETHEALTH: Set the Health Progress Bar---
@@ -77,7 +88,7 @@ public:
 	UFUNCTION(BlueprintCallable) void PlayHealFeedback();
 
 	//---SPAWNBOSSINFO: Sets the Boss Info Visible and sets the name and health and Plays Boss Music---
-	UFUNCTION(BlueprintCallable) void SpawnBossInfo(const FText& BossName, float MaxHealth);
+	UFUNCTION(BlueprintCallable) void SpawnBossInfo();
 
 	//---CHANGEBOSSHEALTH: Sets the Boss health Progress Bar and Counter---
 	UFUNCTION(BlueprintCallable) void ChangeBossHealth(float CurrentHealth, float MaxHealth);
@@ -88,7 +99,13 @@ public:
 	//---SETSTATSTEXT: Sets the Stats text for each text block---
 	UFUNCTION(BlueprintCallable) void SetStatsText(EPlayerStats ChosenStats, int32 Ranks);
 
+	//---SETWEAPONSLOTS: Sets the images and the level for the weapon slots
 	UFUNCTION(BlueprintCallable) void SetWeaponSlots(EWeaponCategory category, int level);
+
+	//---SETBOSSWARNING
+	UFUNCTION(BlueprintCallable) void SetBossWarning(const FText& BossName, float MaxHealth);
+
+
 
 	FVector EndPoint;
 

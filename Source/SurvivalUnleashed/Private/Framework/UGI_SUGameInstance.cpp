@@ -77,6 +77,7 @@ void UUGI_SUGameInstance::LoadLevelSafe(const int32 LevelIndex)
 	else UE_LOG(LogGameInstance, Error, TEXT("The level index (%i) is not a valid index in the game instance!"), CurrentLevel);
 }
 
+
 void UUGI_SUGameInstance::ReloadLevel()
 {
 	LoadLevelSafe(CurrentLevel);
@@ -121,7 +122,7 @@ void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPval
 	for (int i = 1; i < EXPActors.Num(); i++) {
 		if (PlayerItself) {
 			if (!PlayerItself->AttractedActors.Contains(EXPActors[i])) {
-				if (ClosestEXPActor.Get()) {
+				if (ClosestEXPActor.IsValid() && EXPActors[i].IsValid()) {
 					if ((closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size())) {
 						ClosestEXPActor = EXPActors[i].Get();
 						closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
@@ -130,7 +131,7 @@ void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPval
 			}
 		}
 		else {
-			if (ClosestEXPActor.Get()) {
+			if (ClosestEXPActor.Get() && EXPActors[i].IsValid()) {
 				if (closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size()) {
 					ClosestEXPActor = EXPActors[i].Get();
 					closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
@@ -201,12 +202,38 @@ void UUGI_SUGameInstance::LoadOrCreateSave()
 		}
 	}
 	// v3 added UnlockedCharacters and LastCharacter: empty is right for an old save (only the Villager)
+	// v4 added Leaderboard: an old save starts with an empty board
+
+	// The last difficulty picked, so the select screen and the next run start on it
+	DifficultyMultiplier = SaveData->LastDifficulty;
 
 	// Mark it current, or the fixups above run again on every load (and would wipe SpentPoints each time)
 	SaveData->SaveVersion = USUSaveGame::LatestVersion;
 	SaveProgress();
 
 	UE_LOG(LogGameInstance, Log, TEXT("Loaded save \"%s\": %d points, best time %.1f s."), *SaveSlotName, SaveData->UpgradePoints, SaveData->BestTime);
+}
+
+float UUGI_SUGameInstance::GetLastDifficulty()
+{
+	return SaveData ? SaveData->LastDifficulty : NormalMulti;
+}
+
+void UUGI_SUGameInstance::SetLastDifficulty(float Difficulty)
+{
+	if (!SaveData || SaveData->LastDifficulty == Difficulty) return;
+	SaveData->LastDifficulty = Difficulty;
+	SaveProgress();
+}
+
+void UUGI_SUGameInstance::SetDifficultyNormal()
+{
+	DifficultyMultiplier = NormalMulti;
+}
+
+void UUGI_SUGameInstance::SetDifficultyHard()
+{
+	DifficultyMultiplier = HardMulti;
 }
 
 void UUGI_SUGameInstance::SaveProgress()
@@ -227,15 +254,60 @@ void UUGI_SUGameInstance::RecordRunResults(const FRunResults& Results)
 	LastRunResults.PreviousBestLevel = SaveData->BestLevel;
 	LastRunResults.PreviousBestScore = SaveData->BestScore;
 	LastRunResults.bNewPersonalBest = Results.bVictory || Results.TimeSurvived > SaveData->BestTime;
-	LastRunResults.PointsEarned = Results.CalculatePoints();
+	LastRunResults.PointsEarned = FMath::FloorToInt(Results.CalculatePoints() * DifficultyMultiplier);
+	LastRunResults.Difficulty = DifficultyMultiplier > NormalMulti ? FName(TEXT("Hard")) : FName(TEXT("Normal"));
 
 	SaveData->UpgradePoints += LastRunResults.PointsEarned;
 	SaveData->BestTime = FMath::Max(SaveData->BestTime, Results.TimeSurvived);
 	SaveData->BestKills = FMath::Max(SaveData->BestKills, Results.Kills);
 	SaveData->BestLevel = FMath::Max(SaveData->BestLevel, Results.LevelReached);
-	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints());
+	SaveData->BestScore = FMath::Max(SaveData->BestScore, static_cast<float>(LastRunResults.PointsEarned));
+	LastRunResults.LeaderboardRank = AddToLeaderboard(MakeLeaderboardEntry(LastRunResults));
 	SaveProgress();
 	NotifyPointsChanged();
+}
+
+//----------------------------------------------------------------------//
+// Leaderboard
+//----------------------------------------------------------------------//
+
+const TArray<FLeaderboardEntry>& UUGI_SUGameInstance::GetLeaderboard() const
+{
+	static const TArray<FLeaderboardEntry> NoRuns;
+	return SaveData ? SaveData->Leaderboard : NoRuns;
+}
+
+FLeaderboardEntry UUGI_SUGameInstance::MakeLeaderboardEntry(const FRunResults& Results) const
+{
+	FLeaderboardEntry Entry;
+	Entry.TimeSurvived = Results.TimeSurvived;
+	Entry.Kills = Results.Kills;
+	Entry.Score = Results.PointsEarned;
+	Entry.LevelReached = Results.LevelReached;
+	Entry.Character = GetLastCharacter(); // set when Play is pressed, and unchanged by Retry
+	Entry.Difficulty = Results.Difficulty;
+	Entry.bVictory = Results.bVictory;
+	Entry.Date = FDateTime::Now();
+	return Entry;
+}
+
+int32 UUGI_SUGameInstance::AddToLeaderboard(const FLeaderboardEntry& Entry)
+{
+	if (!SaveData) return 0;
+
+	TArray<FLeaderboardEntry>& Board = SaveData->Leaderboard;
+
+	// Goes in front of the first run it beats, so it lands behind any run it only ties
+	int32 Index = Board.IndexOfByPredicate([&Entry](const FLeaderboardEntry& Other) { return Entry.IsBetterThan(Other); });
+	if (Index == INDEX_NONE) Index = Board.Num();
+	if (Index >= USUSaveGame::MaxLeaderboardEntries) return 0; // worse than every run on a full board
+
+	Board.Insert(Entry, Index);
+	if (Board.Num() > USUSaveGame::MaxLeaderboardEntries)
+	{
+		Board.SetNum(USUSaveGame::MaxLeaderboardEntries); // drops the run pushed down to 11th
+	}
+	return Index + 1;
 }
 
 //----------------------------------------------------------------------//
@@ -1017,4 +1089,45 @@ void UUGI_SUGameInstance::SU_SpendFocus(const FString& FocusName)
 	const bool bSpent = TrySpendPermanentFocusPoint(FocusStat);
 	UE_LOG(LogGameInstance, Display, TEXT("%s %s: %d spent / %d earned"),
 		bSpent ? TEXT("Spent") : TEXT("Refused"), *FocusName, GetFocusPointsSpent(), GetPermanentFocusPointsEarned());
+}
+
+void UUGI_SUGameInstance::SU_AddRun(float Seconds, int32 Kills)
+{
+	FRunResults Run;
+	Run.TimeSurvived = Seconds;
+	Run.Kills = Kills;
+	Run.PointsEarned = Run.CalculatePoints();
+
+	const int32 Rank = AddToLeaderboard(MakeLeaderboardEntry(Run));
+	SaveProgress();
+	if (Rank > 0) { UE_LOG(LogGameInstance, Display, TEXT("Run %.0f s, %d kills: rank %d"), Seconds, Kills, Rank); }
+	else { UE_LOG(LogGameInstance, Display, TEXT("Run %.0f s, %d kills: didn't make the board"), Seconds, Kills); }
+}
+
+void UUGI_SUGameInstance::SU_ShowLeaderboard()
+{
+	const TArray<FLeaderboardEntry>& Board = GetLeaderboard();
+	if (Board.IsEmpty())
+	{
+		UE_LOG(LogGameInstance, Display, TEXT("Leaderboard is empty"));
+		return;
+	}
+
+	for (int32 i = 0; i < Board.Num(); ++i)
+	{
+		const FLeaderboardEntry& E = Board[i];
+		const int32 Seconds = FMath::FloorToInt(E.TimeSurvived);
+		UE_LOG(LogGameInstance, Display, TEXT("%2d. %02d:%02d%s  %d kills, %d pts, lv %d, %s, %s, %s"),
+			+i + 1, Seconds / 60, Seconds % 60, E.bVictory ? TEXT(" WIN") : TEXT(""),
+			+E.Kills, E.Score, E.LevelReached, *E.Character.ToString(), *E.Difficulty.ToString(),
+			+*E.Date.ToString(TEXT("%Y-%m-%d %H:%M")));
+	}
+}
+
+void UUGI_SUGameInstance::SU_ClearLeaderboard()
+{
+	if (!SaveData) return;
+	SaveData->Leaderboard.Empty();
+	SaveProgress();
+	UE_LOG(LogGameInstance, Display, TEXT("Leaderboard cleared"));
 }

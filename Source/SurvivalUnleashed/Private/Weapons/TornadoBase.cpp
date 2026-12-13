@@ -158,6 +158,6 @@ void ATornadoBase::Launch(AActor* OwningWeapon, const FTornadoLaunchParams& Para
 	//}
 
 	Super::Launch(OwningWeapon, Params.BaseParams, OnHit);
-	DrawDebugSphere(GetWorld(), GetActorLocation(), PullRadius, -1.0f, FColor::White, false, LifeTime);
+	DrawDebugSphere(GetWorld(), GetActorLocation(), PullRadius, 12, FColor::White, false, LifeTime);
 	GetWorldTimerManager().SetTimer(TApplyDamage, this, &ATornadoBase::ApplyDamagePulse, DamageCooldown, false);
 }

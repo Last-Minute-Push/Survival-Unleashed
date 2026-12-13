@@ -154,7 +154,7 @@ void UHordeSubsystem::GetEnemiesInRadius(const FVector& Location, float Radius, 
 	OutEnemies.RemoveAllSwap([](const AEnemyBase* Enemy) { return !IsTargetable(Enemy); });
 }
 
-void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange, TArray<const AEnemyBase*>& OutEnemies) const
+void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange, int32 Count, TArray<const AEnemyBase*>& OutEnemies) const
 {
 	GetEnemiesInRadius(Location, MaxRange, OutEnemies);
 
@@ -162,6 +162,11 @@ void UHordeSubsystem::GetNearestEnemies(const FVector& Location, float MaxRange,
 		{
 			return FVector::DistSquared2D(A.GetActorLocation(), Location) < FVector::DistSquared2D(B.GetActorLocation(), Location);
 		});
+
+	if (Count != -1 && OutEnemies.Num() > Count)
+	{
+		OutEnemies.SetNum(FMath::Max(Count, 0), EAllowShrinking::No);
+	}
 }
 
 bool UHordeSubsystem::IsTargetable(const AEnemyBase* Enemy)

@@ -27,7 +27,7 @@ void UButtonBase::NativeOnInitialized()
 	{
 		TheButton->OnClicked.AddDynamic(this, &UButtonBase::HandleBackgroundClick);
 		TheButton->OnHovered.AddDynamic(this, &UButtonBase::HandleHoverSFX);
-		
+		NormalColor = TheButton->GetColorAndOpacity();
 	}
 }
 
@@ -84,4 +84,12 @@ void UButtonBase::SetButtonFont(FSlateFontInfo FontInfo)
 void UButtonBase::SetButtonClickSFX(USoundBase* SFX)
 {
 	CurrentButtonClicked = SFX;
+}
+
+void UButtonBase::SetSelected(bool bSelected)
+{
+	if (TheButton)
+	{
+		TheButton->SetBackgroundColor(bSelected ? SelectedColor : NormalColor);
+	}
 }

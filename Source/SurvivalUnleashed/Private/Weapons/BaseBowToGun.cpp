@@ -5,8 +5,12 @@
 #include "Weapons/ProjectileBase.h"
 #include "Weapons/WeaponData.h"
 #include "Enemies/EnemyBase.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 #include "Actor/UC_Player.h"
 #include "Weapons/WeaponSubsystem.h"
+#include "Enemies/HordeSubsystem.h"
+#include "Curves/CurveLinearColor.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBowToGun, Log, All);
@@ -34,17 +38,28 @@ void ABaseBowToGun::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (UHordeSubsystem* H = GetWorld()->GetSubsystem<UHordeSubsystem>())
+	{
+		Horde = H;
+	}
+	else UE_LOG(LogBowToGun, Error, TEXT("Failed to retrieve the horde subsystem!"));
+
 	// Bow Properties
 	if (Data)
 	{
-		Range     = Data->Range;
-		Damage    = Data->Damage;
-		Height    = Data->Height;
-		Radius    = Data->DistanceFromPlayer;
-		Cooldown  = Data->Cooldown * 0.5f;
-		Knockback = Data->Knockback;
-		Speed     = Data->AttackSpeed;
-		Pierce    = Data->ProjectilePierce;
+		Range          = Data->ProjectileRange;
+		Damage         = Data->ProjectileDamage;
+		Height         = Data->Height;
+		Radius         = Data->DistanceFromPlayer;
+		Cooldown       = Data->Cooldown * 0.5f;
+		Knockback      = Data->ProjectileKnockback;
+		Speed          = Data->ProjectileSpeed;
+		Pierce         = Data->ProjectilePierce;
+		EvolutionLevel = Data->EvolutionLevel;
+		//NiBoltColor    = Data->NiDefaultColor;
+		//NiImpactColor  = Data->NiDefaultImpactColor;
+		//NiSparkColor   = Data->NiDefaultSparkColor;
+		//NiLingeringColor = Data->NiDefaultLingeringColor;
 	}
 	else
 	{
@@ -54,7 +69,10 @@ void ABaseBowToGun::BeginPlay()
 		Damage = 0.f;
 		Cooldown = 0.f;
 		Knockback = 0.f;
+		EvolutionLevel = 0;
 	}
+
+	ProjectileHitFunction = (Type == EWeaponCategory::EBP_BowToGun && EvolutionLevel > 0) ? "StormRifle" : "ApplyDamage";
 
 	// Location
 	Mesh->SetRelativeLocation(FVector(0.f, Radius, Height));
@@ -100,7 +118,7 @@ void ABaseBowToGun::StopAim()
 	Params.Range = Range;
 
 	FOnProjectileHit Hit;
-	Hit.BindUFunction(this, "ApplyDamage");
+	Hit.BindUFunction(this, ProjectileHitFunction);
 
 	// Launch the projectile.
 	AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
@@ -128,4 +146,43 @@ void ABaseBowToGun::StopWeapon()
 	GetWorldTimerManager().ClearTimer(TFireCooldown);
 
 	Super::StopWeapon();
+}
+
+void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
+{
+	const FVector BoltOrigin = Target->GetActorLocation();
+	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
+	AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
+	if (!Enemy || !Projectile) return;
+
+	ApplyDamage(this, Target);
+
+	TArray<const AEnemyBase*> Chained;
+	if (Horde) Horde->GetNearestEnemies(BoltOrigin, DamageChainRange, -1, Chained);
+
+	Chained.RemoveAll([Projectile](const AEnemyBase* E)->bool 
+		{ 
+			return Projectile->HasBeenHit(E); 
+		});
+
+	for (int I = 0; I < DamageChainCountMax && I < Chained.Num(); ++I)
+	{
+		const AEnemyBase* E = Chained[I];
+
+		if (E->IsDead()) continue;
+		Projectile->AddToHitList(E);
+		ApplyDamage(this, const_cast<AEnemyBase*>(E));
+		
+		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraDefault, BoltOrigin))
+		{
+			NS->SetVariableVec3("BoltStartPoint", BoltOrigin);
+			NS->SetVariableVec3("BoltEndPoint", E->GetActorLocation());
+
+			// Uses defaults from NS_Lightning
+			//NS->SetVariableObject("BoltColor", NiBoltColor.Get());
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
+			//NS->SetVariableLinearColor("SparkColor", NiSparkColor);
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
+		}
+	}
 }

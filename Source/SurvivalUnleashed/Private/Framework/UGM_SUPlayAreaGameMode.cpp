@@ -167,15 +167,15 @@ void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
 				FText LevelReached = FText::FromString(FString(TEXT("Your character reached level ") + FString(FString::FromInt(CurrentPlayer->GetPlayerStatsComp()->GetCurrLevel()) + FString(TEXT("!")))));
 				ResultScreenObject->SetTextlevelReached(LevelReached);
 			}
-			if (Results.CalculatePoints() > GI->GetLastRunResults().PreviousBestScore) {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Results.CalculatePoints())) + FString(TEXT(" (New Personal Best!)"))));
+			const int32 Points = GI->GetLastRunResults().PointsEarned; // includes Hard's bonus
+			if (Points > GI->GetLastRunResults().PreviousBestScore) {
+				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Points)) + FString(TEXT(" (New Personal Best!)"))));
 				ResultScreenObject->SetTextScore(ScoreGot);
 			}
 			else {
-				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Results.CalculatePoints()))));
+				FText ScoreGot = FText::FromString(FString(TEXT("Score: ") + FString(FString::FromInt(Points))));
 				ResultScreenObject->SetTextScore(ScoreGot);
 			}
-
 
 			ResultScreenObject->AddToViewport();
 			CurrentPlayer->PlayerLost();

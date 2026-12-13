@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "Utility/PlayerStatsComponent.h"
-#include "Weapons/WeaponDatabase.h"
+#include "Utility/PlayerStatsComponent.h" // EPlayerStats
+#include "Weapons/WeaponDatabase.h"       // EWeaponCategory
 #include "WeaponData.generated.h"
 
 class UImage;
 class UNiagaraSystem;
 class AProjectileBase;
+class UCurveLinearColor;
 
 UENUM(BlueprintType)
 enum class Focus : uint8
@@ -49,13 +50,24 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Mesh", meta = (ClampMin = "0"))           float DistanceFromPlayer;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|ProjectileMesh")                          TSubclassOf<AProjectileBase> ProjectileType;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileDamage;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "-1"))     int32 ProjectilePierce;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     int32 ProjectileSpeed;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "-1"))    int32 ProjectilePierce;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileSpeed;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileKnockback;
 	UPROPERTY(EditDefaultsOnly, Category = "Properties|Projectile", meta = (ClampMin = "0"))     float ProjectileRange;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara")                                 UNiagaraSystem* NiagaraSystem;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float TrailWidth;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          FColor TrailColor;
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float TrailLifespan;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Default")                         TObjectPtr<UNiagaraSystem> NiagaraDefault;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Default")                         TObjectPtr<UCurveLinearColor> NiDefaultColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Default")                         FLinearColor NiDefaultImpactColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Default")                         FLinearColor NiDefaultSparkColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Default")                         FLinearColor NiDefaultLingeringColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          TObjectPtr<UNiagaraSystem> NiagaraTrail;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float NiTrailWidth;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails")                          FLinearColor NiTrailColor;
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|Niagara|Trails", meta = (ClampMin = "0")) float NiTrailLifespan;
+
 };
