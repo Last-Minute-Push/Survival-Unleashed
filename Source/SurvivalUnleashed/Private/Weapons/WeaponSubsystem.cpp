@@ -409,7 +409,7 @@ void UWeaponSubsystem::UpdateAimPriority(const AUC_Player* Player, FNearbyPlayer
 	{
 		P.Key = FMath::Max(0, P.Value->GetWeaponID() + CannotAimAccum + ShotCountAccum);
 		CannotAimAccum -= int32(!P.Value->CanAim());   // Added after the fact to not affect the current weapon
-		ShotCountAccum += P.Value->GetShotCount() - 1;// 
+		ShotCountAccum += P.Value->GetShotCount() - 1;
 	}
 }
 

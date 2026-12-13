@@ -59,6 +59,7 @@ void AStaffWeapon::BeginPlay()
 		if (Pool && Pool->GetInactiveCount(SD->ProjectileType) == 0)
 		{
 			AProjectileBase::Prewarm(GetWorld(), SD->ProjectileType);
+			AProjectileBase::Prewarm(GetWorld(), SD->TornadoType);
 		}
 	}
 }
@@ -113,23 +114,20 @@ int32 AStaffWeapon::GetShotCount() const
 void AStaffWeapon::FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets) const
 {
 	OutTargets.Reset();
-	if (UHordeSubsystem* Horde = GetWorld()->GetSubsystem<UHordeSubsystem>())
-	{
-		FAimPriority Aim;
-		Aim.bFillToCount = false;
-		Aim.EnemyCount = Count;
-		Aim.MaxRange = Range;
-		Aim.bNearest = false;
-		Aim.Player = Parent;
-		Aim.WeaponID = GetWeaponID();
-		WeaponSystem->GetNearestEnemies(Aim, OutTargets);
-	}
+	FAimPriority Aim;
+	Aim.bFillToCount = false;
+	Aim.EnemyCount = Count;
+	Aim.MaxRange = Range;
+	Aim.bNearest = false;
+	Aim.Player = Parent;
+	Aim.WeaponID = GetWeaponID();
+	WeaponSystem->GetNearestEnemies(Aim, OutTargets);
 }
 
 void AStaffWeapon::ScheduleNextAttack()
 {
 	const UStaffData* SD = GetStaffData();
-	float Cooldown = SD ? SD->Cooldown : 1.f;
+	float Cooldown = (SD) ? (GetWeaponUpgrade() >= SD->TornadoLevel) ? SD->SpawnInterval : SD->Cooldown : 1.f;
 	if (ParentStats && ParentStats->GetAttackSpeed() > 0.f)
 	{
 		Cooldown /= ParentStats->GetAttackSpeed(); // Attack Speed is a multiplier: 1.0 = base, 1.05 = 5% faster
@@ -166,27 +164,39 @@ void AStaffWeapon::Attack()
 	Params.Pierce = SD->ProjectilePierce;
 	Params.bStationary = (GetWeaponUpgrade() >= SD->TornadoLevel);
 
-	int32 i;
-	if (ATornadoBase* T = Cast<ATornadoBase>(SD->ProjectileType.GetDefaultObject()))
+	if (Params.bStationary)
 	{
-		FTornadoLaunchParams TParams;
-		TParams.BaseParams      = MoveTemp(Params);
-		TParams.PulseLength     = SD->PulseLength;
-		TParams.PullRadius      = SD->PullRadius;
-		TParams.PullStrength    = SD->PullStrength;
-		TParams.PullStrengthMax = SD->PullStrengthMax;
-		TParams.ActiveTime      = SD->ActiveTime;
-		TParams.DamageCooldown  = SD->DamageCooldown;
+		FAimPriority Aim;
+		Aim.Player = Parent;
+		Aim.bNearest = false;
+		Aim.WeaponID = GetWeaponID();
 
-		ATornadoBase::Fire(GetWorld(), SD->ProjectileType.Get(), this, TParams,
+		Params.Pierce = -1;
+
+		FTornadoLaunchParams TParams;
+		TParams.BaseParams        = MoveTemp(Params);
+		TParams.TornadoMaterial   = SD->TornadoMaterial;
+		TParams.PulseScalar       = SD->PulseScalar;
+		TParams.PulseLength       = SD->PulseLength;
+		TParams.PullRadius        = SD->PullRadius;
+		TParams.PullStrength      = SD->PullStrength;
+		TParams.PullStrengthMin   = SD->PullStrengthMin;
+		TParams.PullStrengthMax   = SD->PullStrengthMax;
+		TParams.LifeTime        = SD->LifeTime;
+		TParams.DamageCooldown    = SD->DamageCooldown;
+		TParams.PullEffectOffset  = SD->PullEffectOffset;
+		TParams.PullEffectSpeed   = SD->PullEffectSpeed;
+		TParams.BaseParams.Origin = Targets[0]->GetActorLocation();
+
+		ATornadoBase::Fire(GetWorld(), SD->TornadoType.Get(), this, TParams,
 			FOnProjectileHit::CreateUObject(this, &AStaffWeapon::OnProjectileHit));
 	
-		// Skips the following loop; Params variable is now invalid.
-		i = Shots;
+		// We return: params variable is now invalid.
+		return;
 	}
 
 	const FVector Origin = GetFireOrigin();
-	for (i = 0; i < Shots; ++i)
+	for (int32 i = 0; i < Shots; ++i)
 	{
 		// One shot per target, nearest first. Extra shots fan out around the targets, alternating sides.
 		const AEnemyBase* Target = Targets[i % Targets.Num()];

@@ -52,30 +52,55 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Staff|Effect")
 	TObjectPtr<UNiagaraSystem> HitEffect;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado") 
+	TSubclassOf<AProjectileBase> TornadoType;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado")
+	UMaterialInterface* TornadoMaterial;
+
 	// Length of the tornado's pulse.
 	// Damage is handled between pulses.
 	// The tornado will deal damage to overlapping enemies only during pulses.
 	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.1"))
 	float PulseLength;
 
+	// Scalar for the tornado effect's color under an active pulse.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
+	float PulseScalar;
+
 	// Radius of the tornado's pull. 
-	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
 	float PullRadius;
 
 	// Strength of the tornado's pull; capped at PullSpeedMax.
-	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
 	float PullStrength;
 
-	// Max strength of the tornado's pull.
-	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+
+	// Minimum strength of the tornado's pull.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
+	float PullStrengthMin;
+
+	// Maximum strength of the tornado's pull.
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
 	float PullStrengthMax;
 
+	// 
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
+	float PullEffectOffset;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado")
+	float PullEffectSpeed;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
+	float SpawnInterval;
+
 	// Period of time the tornado will be active.
-	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
-	float ActiveTime;
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
+	float LifeTime;
 
 	// Cooldown for the damage pulse.
-	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Staff|Tornado", meta = (ClampMin = "0.0"))
 	float DamageCooldown;
 
 	float GetLevelDamage(int32 Upgrade) const
