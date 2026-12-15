@@ -17,6 +17,7 @@ class SURVIVALUNLEASHED_API UAudioLibrary : public UObject
 	GENERATED_BODY()
 
 public:
+
 	//---MUSIC---
 	
 	// Test Music
@@ -32,7 +33,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Music|Gameplay") USoundBase* BGM_GameplaySong;
 	
 
-	// ---SOUNDS---
+	//---SOUNDS---
 
 	// Test Sounds
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Test") USoundBase* SFX_TestSound1;
@@ -50,6 +51,16 @@ public:
 
 	// Enemy SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy") USoundBase* SFX_EnemyHurt;
+
+	// Jaguar Alpha SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPrepounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<USoundBase*> SFX_JaguarPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPostPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarThud;
+
+	// Jungle Cat SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<USoundBase*> SFX_CatsYowl;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<USoundBase*> SFX_CatsHiss;
 
 	// Weapon SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Weapon") USoundBase* SFX_ProjectileShoot;

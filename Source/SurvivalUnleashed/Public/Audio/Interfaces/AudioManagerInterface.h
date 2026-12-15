@@ -26,7 +26,8 @@ class SURVIVALUNLEASHED_API IAudioManagerInterface
 public:
 
 	// General
-	virtual UAudioLibrary* GetLibrary() const = 0;
+	virtual const UAudioLibrary* GetLibrary() const = 0;
+	virtual USoundBase* GetRandomSound(TArray<USoundBase*> Sounds) const = 0;
 	virtual float GetMasterVolume() const = 0;
 	virtual float GetMusicVolume(bool bRaw = false) const = 0;
 	virtual float GetSoundVolume(bool bRaw = false) const = 0;

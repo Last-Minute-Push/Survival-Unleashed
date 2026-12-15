@@ -280,9 +280,14 @@ public:
 	//----------------------------------------------------------------------//
 	// - General -
 	// The library is read-only data, so the Blueprint's class defaults are used directly
-	virtual UAudioLibrary* GetLibrary() const override
+	virtual const UAudioLibrary* GetLibrary() const override
 	{
 		return AudioLibraryClass ? AudioLibraryClass->GetDefaultObject<UAudioLibrary>() : nullptr;
+	}
+
+	virtual USoundBase* GetRandomSound(TArray<USoundBase*> Sounds) const
+	{
+		return (!Sounds.IsEmpty()) ? Sounds[FMath::Rand() % Sounds.Num()] : nullptr;
 	}
 
 	virtual float GetMasterVolume() const;
