@@ -9,6 +9,7 @@
 #include "UI/Credits.h"
 #include "UI/QuitConfirmation.h"
 #include "UI/LoadingScreen.h"
+#include "UI/LeaderboardMenu.h"
 #include "Framework/UPC_SUMainMenuPlayerController.h"
 #include "Audio/Interfaces/AudioManagerInterface.h"
 #include"../SurvivalUnleashed.h"
@@ -36,6 +37,7 @@ void UMainMenu::NativeOnInitialized()
 			PlayButton->CodeButtonClick.AddDynamic(this, &UMainMenu::PlayButtonPressed);
 			UpgradeButton->CodeButtonClick.AddDynamic(this, &UMainMenu::UpgradeButtonPressed);
 			SettingsButton->CodeButtonClick.AddDynamic(this, &UMainMenu::SettingsButtonPressed);
+			LeaderboardButton->CodeButtonClick.AddDynamic(this, &UMainMenu::LeaderboardButtonPressed);
 			QuitButton->CodeButtonClick.AddDynamic(this, &UMainMenu::QuitButtonPressed);
 			CreditsButton->CodeButtonClick.AddDynamic(this, &UMainMenu::CreditsButtonPressed);
 		}
@@ -191,6 +193,27 @@ void UMainMenu::QuitButtonPressed()
 
 	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
 	QuitHud->AddToViewport();
+}
+
+void UMainMenu::LeaderboardButtonPressed()
+{
+	if (!LeaderboardScreenHud)
+	{
+		LeaderboardScreenHud = CreateWidget<ULeaderboardMenu>(GetOwningPlayer(), LeaderboardScreenClass);
+		if (!LeaderboardScreenHud)
+		{
+			UE_LOG(LogMainMenu, Error, TEXT("Could not create the Leaderboard menu; is LeaderboardScreenClass set?"));
+			return;
+		}
+
+		LeaderboardScreenHud->BackButton->CodeButtonClick.AddDynamic(this, &UMainMenu::UnHideMainMenuButtons);
+
+		LeaderboardScreenHud->SetIsFocusable(true);
+		LeaderboardScreenHud->SetKeyboardFocus();
+	}
+
+	SetVisibility(ESlateVisibility::Collapsed); // hide the main menu
+	LeaderboardScreenHud->AddToViewport();
 }
 
 void UMainMenu::UnHideMainMenuButtons()
