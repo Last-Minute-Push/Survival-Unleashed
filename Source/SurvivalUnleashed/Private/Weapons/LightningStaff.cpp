@@ -9,9 +9,16 @@
 
 void ALightningStaff::Attack()
 {
+
 	const UStaffData* SD = GetStaffData();
 	if (!SD || !Parent)
 	{
+		return;
+	}
+
+	if (GetWeaponUpgrade() >= SD->TornadoLevel)
+	{
+		Super::Attack();
 		return;
 	}
 
