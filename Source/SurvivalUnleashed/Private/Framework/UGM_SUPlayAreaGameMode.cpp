@@ -12,6 +12,7 @@
 #include "Core/SUSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/CountdownWidget.h"
+#include "UI/BossArrowWidget.h"
 #include "Utility/PlayerStatsComponent.h"
 
 AUGM_SUPlayAreaGameMode::AUGM_SUPlayAreaGameMode()
@@ -54,6 +55,15 @@ void AUGM_SUPlayAreaGameMode::BeginPlay() {
 	if (SpawnDirector)
 	{
 		SpawnDirector->OnAnyEnemyDied.AddDynamic(this, &AUGM_SUPlayAreaGameMode::HandleEnemyDied);
+	}
+
+	if (BossArrowClass)
+	{
+		BossArrow = CreateWidget<UBossArrowWidget>(GetWorld()->GetFirstPlayerController(), BossArrowClass);
+		if (BossArrow)
+		{
+			BossArrow->AddToViewport();
+		}
 	}
 
 	// Countdown last, so the director is found before the run can start
@@ -133,6 +143,7 @@ void AUGM_SUPlayAreaGameMode::EndRun(bool bVictory)
 	bRunEnded = true;
 
 	if (SpawnDirector) SpawnDirector->StopSpawning();
+	if (BossArrow) BossArrow->RemoveFromParent();
 	const FRunResults Results = RecordRun(bVictory); // before the results screen is added, so it can read the results
 
 	// A win freezes the world, so nothing still on the field can kill the player behind the results screen.

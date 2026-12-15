@@ -75,6 +75,13 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<class UCountdownWidget> CountdownClass;
+
+	// The off-screen boss and Boss Chest arrow (WBP_BossArrow)
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UBossArrowWidget> BossArrowClass;
+	
+	UPROPERTY()
+	TObjectPtr<UBossArrowWidget> BossArrow;
 	
 	FTimerHandle CountdownTimer;
 	int32 CountdownRemaining = 0;
