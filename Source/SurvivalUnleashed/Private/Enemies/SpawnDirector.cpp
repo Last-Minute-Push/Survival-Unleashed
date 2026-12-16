@@ -1,3 +1,4 @@
+
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
@@ -19,6 +20,7 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "Framework/UGM_SUPlayAreaGameMode.h"
 #include "Debug/DebugOverlaySubsystem.h"
+#include "Framework/UGI_SUGameInstance.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSpawnDirector, Log, All);
 
@@ -26,6 +28,38 @@ static TAutoConsoleVariable<bool> CVarForceHealthDrops(
 	TEXT("su.ForceHealthDrops"), false,
 	TEXT("Every enemy death drops a health pickup"),
 	ECVF_Cheat);
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorldAndArgs CmdEliteNext(
+	TEXT("su.Elite.Next"),
+	TEXT("The next enemy the Spawn Director spawns is an Elite. Args: [Swift|Armored|Vampiric] (random if left out)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			ASpawnDirector* Director = World ? Cast<ASpawnDirector>(UGameplayStatics::GetActorOfClass(World, ASpawnDirector::StaticClass())) : nullptr;
+			if (!Director)
+			{
+				UE_LOG(LogSpawnDirector, Warning, TEXT("su.Elite.Next: no Spawn Director in this world. Run it during play."));
+				return;
+			}
+
+			EEliteModifier Modifier = static_cast<EEliteModifier>(FMath::RandRange(1, 3));
+			if (Args.Num() > 0)
+			{
+				const FString& Name = Args[0];
+				Modifier = Name.Equals(TEXT("Swift"), ESearchCase::IgnoreCase) ? EEliteModifier::Swift
+					: Name.Equals(TEXT("Armored"), ESearchCase::IgnoreCase) ? EEliteModifier::Armored
+					: Name.Equals(TEXT("Vampiric"), ESearchCase::IgnoreCase) ? EEliteModifier::Vampiric
+					: EEliteModifier::None;
+				if (Modifier == EEliteModifier::None)
+				{
+					UE_LOG(LogSpawnDirector, Warning, TEXT("su.Elite.Next: unknown modifier '%s'. Use Swift, Armored or Vampiric."), *Name);
+					return;
+				}
+			}
+			Director->ForceNextElite(Modifier);
+			UE_LOG(LogSpawnDirector, Log, TEXT("su.Elite.Next: the next spawn is a %s Elite"), *UEnum::GetDisplayValueAsText(Modifier).ToString());
+		}));
+#endif
 
 // Sets default values
 ASpawnDirector::ASpawnDirector()
@@ -38,6 +72,8 @@ ASpawnDirector::ASpawnDirector()
 void ASpawnDirector::BeginPlay()
 {
 	Super::BeginPlay();
+
+	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 
 	if (UBossEventSubsystem* BossEvents = GetWorld()->GetSubsystem<UBossEventSubsystem>())
 	{
@@ -60,9 +96,8 @@ void ASpawnDirector::BeginPlay()
 			Timeline->GetAllEnemyClasses(Classes);
 			for (const TSubclassOf<AEnemyBase>& Class : Classes)
 			{
-				// One of each boss is enough
-				const bool bIsBoss = Class && Class->IsChildOf(ABossBase::StaticClass());
-				Pool->Prewarm(Class, bIsBoss ? 1 : TimelinePrewarmPerClass);
+				// Sized from the timeline, so common enemies never run out mid-run and rare ones don't waste memory
+				Pool->Prewarm(Class, FMath::Max(1, GetPrewarmCount(Class)));
 			}
 		}
 		else
@@ -88,6 +123,7 @@ void ASpawnDirector::BeginPlay()
 
 
 	}
+
 }
 
 void ASpawnDirector::StartSpawning()
@@ -174,9 +210,38 @@ void ASpawnDirector::SpawnTick()
 		FVector GroundLocation;
 		if (FindSpawnLocation(PlayerLocation, GetSpawnClearance(Class), GroundLocation))
 		{
-			SpawnEnemy(Class, GroundLocation, PlayerLocation);
+			SpawnFromTimeline(Class, GroundLocation, PlayerLocation);
 		}
 	}
+}
+
+AEnemyBase* ASpawnDirector::SpawnFromTimeline(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation)
+{
+	AEnemyBase* Enemy = SpawnEnemy(Class, GroundLocation, PlayerLocation);
+	if (!Enemy || Enemy->IsA<ABossBase>())
+	{
+		return Enemy; // never a boss
+	}
+
+	EEliteModifier Modifier = ForcedElite;
+	ForcedElite = EEliteModifier::None;
+	if (Modifier == EEliteModifier::None && FMath::FRand() < GetEliteChance())
+	{
+		Modifier = static_cast<EEliteModifier>(FMath::RandRange(1, 3)); // Swift, Armored or Vampiric, evenly
+	}
+	Enemy->MakeElite(Modifier); // does nothing for None
+	return Enemy;
+}
+
+float ASpawnDirector::GetEliteChance() const
+{
+	const float RunTime = GetRunTime();
+	if (RunTime < EliteStartTime)
+	{
+		return 0.f;
+	}
+	const float Minutes = (RunTime - EliteStartTime) / 60.f;
+	return FMath::Min(EliteChanceAtStart + EliteChancePerMinute * Minutes, EliteChanceMax);
 }
 
 AEnemyBase* ASpawnDirector::SpawnEnemy(TSubclassOf<AEnemyBase> Class, const FVector& GroundLocation, const FVector& PlayerLocation)
@@ -199,12 +264,20 @@ AEnemyBase* ASpawnDirector::SpawnEnemy(TSubclassOf<AEnemyBase> Class, const FVec
 	++ActiveEnemyCount;
 	ActiveEnemies.Add(Enemy);
 
+	const float Difficulty = GI ? GI->DifficultyMultiplier : 1.f;
+
 	if (Timeline && !Enemy->IsA<ABossBase>())
 	{
 		const float Minutes = GetRunTime() / 60.f;
-		Enemy->ApplyDifficulty(1.f + Timeline->HealthScalePerMinute * Minutes,
-			1.f + Timeline->DamageScalePerMinute * Minutes);
+
+		Enemy->ApplyDifficulty(Difficulty * (1.f + Timeline->HealthScalePerMinute * Minutes),
+			Difficulty * (1.f + Timeline->DamageScalePerMinute * Minutes));
 	}
+	else if (Timeline && Enemy->IsA<ABossBase>())
+	{
+		Enemy->ApplyDifficulty(Difficulty, Difficulty);
+	}
+
 	return Enemy;
 }
 
@@ -255,7 +328,7 @@ void ASpawnDirector::ProcessEvents(float RunTime, const FVector& PlayerLocation)
 			{
 				MemberLocation = Center;
 			}
-			SpawnEnemy(Event.EnemyClass, MemberLocation, PlayerLocation);
+			SpawnFromTimeline(Event.EnemyClass, MemberLocation, PlayerLocation);
 		}
 		bBossSpawnedNow |= bIsBoss;
 	}
@@ -415,7 +488,10 @@ void ASpawnDirector::HandleEnemyHit(AEnemyBase* Enemy, float Damage, AActor* Dam
 
 void ASpawnDirector::HandleEnemyDied(AEnemyBase* Enemy)
 {
-	TryDropHealthPickup(Enemy);
+	if (Enemy && Enemy->WasKilledByPlayer())
+	{
+		TryDropHealthPickup(Enemy);
+	}
 	ActiveEnemyCount = FMath::Max(0, ActiveEnemyCount - 1);
 	ActiveEnemies.RemoveSingleSwap(Enemy);
 	OnAnyEnemyDied.Broadcast(Enemy);
@@ -429,7 +505,7 @@ void ASpawnDirector::TryDropHealthPickup(const AEnemyBase* Enemy)
 		return;
 	}
 
-	const float Chance = CVarForceHealthDrops.GetValueOnGameThread() ? 1.f : Data->HealthDropChance;
+	const float Chance = CVarForceHealthDrops.GetValueOnGameThread() ? 1.f : Enemy->GetHealthDropChance(); // 50% for Elites
 	if (FMath::FRand() >= Chance) // did we win the dice roll?
 	{
 		return; // we lost so don't drop the item
@@ -509,7 +585,8 @@ int32 ASpawnDirector::SpawnEnemiesNow(TSubclassOf<AEnemyBase> Class, int32 Count
 		return 0;
 	}
 
-	// Same path as normal spawns: on the ring, clear of obstacles, scaled for the run time.
+	// Same path as normal spawns: on the ring, clear of obstacles, scaled for the run time, and the Elite roll
+		// (so su.Elite.Next followed by a cheat spawn gives an Elite right away).
 	// Ignores MaxActiveEnemies on purpose so stress tests can go past it.
 	const FVector PlayerLocation = Player->GetActorLocation();
 	const float Clearance = GetSpawnClearance(Class);
@@ -517,7 +594,7 @@ int32 ASpawnDirector::SpawnEnemiesNow(TSubclassOf<AEnemyBase> Class, int32 Count
 	for (int32 i = 0; i < Count; ++i)
 	{
 		FVector Ground;
-		if (FindSpawnLocation(PlayerLocation, Clearance, Ground) && SpawnEnemy(Class, Ground, PlayerLocation))
+		if (FindSpawnLocation(PlayerLocation, Clearance, Ground) && SpawnFromTimeline(Class, Ground, PlayerLocation))
 		{
 			++Spawned;
 		}
@@ -535,8 +612,13 @@ int32 ASpawnDirector::KillAllEnemies()
 		AEnemyBase* Enemy = Weak.Get();
 		if (Enemy && !Enemy->IsDead())
 		{
+			int Damage = Enemy->GetCurrentHealth() + 1.f;
+
+			if (Enemy->GetEliteModifier() == EEliteModifier::Armored)
+				Damage *= 2;
+
 			// Through TakeDamage, so loot drops and the kill counts
-			Enemy->TakeDamage(Enemy->GetCurrentHealth() + 1.f, FDamageEvent(UDamageType::StaticClass()), nullptr, nullptr);
+			Enemy->TakeDamage(Damage, FDamageEvent(UDamageType::StaticClass()), nullptr, nullptr);
 			++Killed;
 		}
 	}
@@ -641,4 +723,40 @@ void ASpawnDirector::HandleBossSpawned(const FText& BossName, float MaxHealth)
 void ASpawnDirector::HandleBossDied()
 {
 	bBossFightActive = false;
+}
+
+int32 ASpawnDirector::GetPrewarmCount(TSubclassOf<AEnemyBase> Class) const
+{
+	// Phases: this class's weighted share of each phase's target, at the largest phase
+	float Peak = 0.f;
+	for (const FSpawnPhase& Phase : Timeline->Phases)
+	{
+		float Total = 0.f;
+		float Mine = 0.f;
+		for (const FSpawnEntry& Entry : Phase.Enemies)
+		{
+			Total += Entry.Weight;
+			if (Entry.EnemyClass == Class)
+			{
+				Mine += Entry.Weight;
+			}
+		}
+		if (Total > 0.f)
+		{
+			Peak = FMath::Max(Peak, FMath::Min(Phase.TargetActive, MaxActiveEnemies) * Mine / Total);
+		}
+	}
+
+	// Events: whole groups, two of a repeating one in case the last group is still alive (bosses come out as 1)
+	int32 FromEvents = 0;
+	for (const FSpawnEvent& Event : Timeline->Events)
+	{
+		if (Event.EnemyClass == Class)
+		{
+			FromEvents += Event.Count * (Event.RepeatInterval > 0.f ? 2 : 1);
+		}
+	}
+
+	// 25% extra for the random mix and boss summons (the Treant's Vine Crawlers come from this pool too)
+	return FMath::CeilToInt(Peak * 1.25f) + FromEvents;
 }

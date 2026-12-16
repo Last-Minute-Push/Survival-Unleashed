@@ -5,7 +5,12 @@
 #include "Weapons/ProjectileBase.h"
 #include "Weapons/WeaponData.h"
 #include "Enemies/EnemyBase.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 #include "Actor/UC_Player.h"
+#include "Weapons/WeaponSubsystem.h"
+#include "Enemies/HordeSubsystem.h"
+#include "Curves/CurveLinearColor.h"
 #include "Debug/DebugOverlaySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBowToGun, Log, All);
@@ -37,19 +42,24 @@ void ABaseBowToGun::BeginPlay()
 	{
 		Horde = H;
 	}
-	else UE_LOG(LogBowToGun, Error, TEXT("Failed to retrieve HordeSubystem in ABaseBowToGun!"));
+	else UE_LOG(LogBowToGun, Error, TEXT("Failed to retrieve the horde subsystem!"));
 
 	// Bow Properties
 	if (Data)
 	{
-		Range     = Data->Range;
-		Damage    = Data->Damage;
-		Height    = Data->Height;
-		Radius    = Data->DistanceFromPlayer;
-		Cooldown  = Data->Cooldown * 0.5f;
-		Knockback = Data->Knockback;
-		Speed     = Data->AttackSpeed;
-		Pierce    = Data->ProjectilePierce;
+		Range          = Data->ProjectileRange;
+		Damage         = Data->ProjectileDamage;
+		Height         = Data->Height;
+		Radius         = Data->DistanceFromPlayer;
+		Cooldown       = Data->Cooldown * 0.5f;
+		Knockback      = Data->ProjectileKnockback;
+		Speed          = Data->ProjectileSpeed;
+		Pierce         = Data->ProjectilePierce;
+		EvolutionLevel = Data->EvolutionLevel;
+		//NiBoltColor    = Data->NiDefaultColor;
+		//NiImpactColor  = Data->NiDefaultImpactColor;
+		//NiSparkColor   = Data->NiDefaultSparkColor;
+		//NiLingeringColor = Data->NiDefaultLingeringColor;
 	}
 	else
 	{
@@ -59,7 +69,10 @@ void ABaseBowToGun::BeginPlay()
 		Damage = 0.f;
 		Cooldown = 0.f;
 		Knockback = 0.f;
+		EvolutionLevel = 0;
 	}
+
+	ProjectileHitFunction = (Type == EWeaponCategory::EBP_BowToGun && EvolutionLevel > 0) ? "StormRifle" : "ApplyDamage";
 
 	// Location
 	Mesh->SetRelativeLocation(FVector(0.f, Radius, Height));
@@ -71,7 +84,7 @@ void ABaseBowToGun::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	FaceNearestEnemy(Mesh, Horde, (AActor*)Parent, Range/*, false*/);
+	FaceNearestEnemy(Mesh, (AActor*)Parent, Range/*, false*/);
 }
 
 void ABaseBowToGun::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -80,43 +93,6 @@ void ABaseBowToGun::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	GetWorldTimerManager().ClearTimer(TAimDelay);
 
 	Super::EndPlay(EndPlayReason);
-}
-
-/*static*/bool ABaseBowToGun::FaceNearestEnemy(USceneComponent* ToRotate, UHordeSubsystem* Horde, AActor* WeaponParent, float ProjectileReach, bool bFlipRotation/*= false*/, bool bForce/*= true*/)
-{
-	if (!ToRotate || !Horde || !WeaponParent)
-	{
-		return false;
-	}
-
-	AEnemyBase* Nearest = Horde->FindNearestEnemy(WeaponParent->GetActorLocation(), ProjectileReach);
-
-	if (!Nearest)
-	{
-		return false;
-	}
-
-	// We create a normalized directional vector
-	FRotator Direction = FVector(WeaponParent->GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D().Rotation();
-	
-	if (Direction.IsNearlyZero())
-	{
-		return false;
-	}
-
-	// We then find the angle in the directional vector and apply the rotation to the component
-	if (bForce)
-	{
-		Direction.Yaw += bFlipRotation ? 90.f : -90.f;
-		ToRotate->SetWorldRotation(Direction);
-	}
-	else
-	{
-	    // maybe rotate it gradually (using add and not set) instead of instantly snapping into position?
-	    // linearly slowing down the rotation speed would look even fancier...
-	}
-	
-	return true;
 }
 
 void ABaseBowToGun::StartAim()
@@ -142,11 +118,12 @@ void ABaseBowToGun::StopAim()
 	Params.Range = Range;
 
 	FOnProjectileHit Hit;
-	Hit.BindUFunction(this, "ApplyDamage");
+	Hit.BindUFunction(this, ProjectileHitFunction);
 
 	// Launch the projectile.
 	AProjectileBase::Fire(GetWorld(), Data->ProjectileType, this, Params, Hit);
 
+	OnWeaponAttack.Broadcast();
 	HideProjectile(true);
 
 	GetWorldTimerManager().SetTimer(TFireCooldown, this, &ABaseBowToGun::StartAim, Cooldown);
@@ -169,4 +146,43 @@ void ABaseBowToGun::StopWeapon()
 	GetWorldTimerManager().ClearTimer(TFireCooldown);
 
 	Super::StopWeapon();
+}
+
+void ABaseBowToGun::StormRifle(AActor* Source, AActor* Target)
+{
+	const FVector BoltOrigin = Target->GetActorLocation();
+	const AEnemyBase* Enemy = Cast<AEnemyBase>(Target);
+	AProjectileBase* Projectile = Cast<AProjectileBase>(Source);
+	if (!Enemy || !Projectile) return;
+
+	ApplyDamage(this, Target);
+
+	TArray<const AEnemyBase*> Chained;
+	if (Horde) Horde->GetNearestEnemies(BoltOrigin, DamageChainRange, -1, Chained);
+
+	Chained.RemoveAll([Projectile](const AEnemyBase* E)->bool 
+		{ 
+			return Projectile->HasBeenHit(E); 
+		});
+
+	for (int I = 0; I < DamageChainCountMax && I < Chained.Num(); ++I)
+	{
+		const AEnemyBase* E = Chained[I];
+
+		if (E->IsDead()) continue;
+		Projectile->AddToHitList(E);
+		ApplyDamage(this, const_cast<AEnemyBase*>(E));
+		
+		if (UNiagaraComponent* NS = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Data->NiagaraDefault, BoltOrigin))
+		{
+			NS->SetVariableVec3("BoltStartPoint", BoltOrigin);
+			NS->SetVariableVec3("BoltEndPoint", E->GetActorLocation());
+
+			// Uses defaults from NS_Lightning
+			//NS->SetVariableObject("BoltColor", NiBoltColor.Get());
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
+			//NS->SetVariableLinearColor("SparkColor", NiSparkColor);
+			//NS->SetVariableLinearColor("ImpactColor", NiImpactColor);
+		}
+	}
 }

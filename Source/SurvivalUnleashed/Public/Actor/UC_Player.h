@@ -10,11 +10,12 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Utility/PlayerStatsComponent.h"
-#include "Utility/UpgradeOffers.h"
 #include "GameFramework/CheatManagerDefines.h"
+#include "Actor/BalancedPlayerDataAsset.h"
 #include "UC_Player.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerLost);
+DECLARE_DELEGATE(FOnResume);
 
 
 class ABaseWeapon;
@@ -69,7 +70,7 @@ public:
 	UCapsuleComponent* GetCapsuleComponent();
 	USphereComponent* GetRadiusComponent();
 
-	UPlayerStatsComponent* GetPlayerStatsComp();
+	UPlayerStatsComponent* GetPlayerStatsComp() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Stats")
 	inline float GetLifeStealHealAmount() const { return LifeStealHeal; }
@@ -79,6 +80,8 @@ public:
 	inline int32 GetInventoryMaxSlots() const { return InventoryMaxSlots; }
 	UFUNCTION(BlueprintCallable, Category = "Weapons")
 	inline void SetInventoryMaxSlots(int32 Slots) { InventoryMaxSlots = Slots; }
+	UFUNCTION(BlueprintCallable, Category = "Weapons")
+	inline UWeaponSubsystem* GetWeaponSubsystem() const { return WeaponSubsystem; }
 	
 	UFUNCTION(BlueprintCallable, Category = "Weapons")
 	void StartWeapons();
@@ -90,7 +93,12 @@ public:
 	TArray<TWeakObjectPtr<AActor>> AttractedActors;
 	UFUNCTION()
 	void UpdateKeyBinds();
+	UFUNCTION()
+	void LoadPlayerData();
 
+	FOnResume OnResume;
+
+	UFUNCTION() void SpawnLevelUX();
 protected:
 	UPROPERTY(Category = Character, VisibleAnywhere)
 	class USpringArmComponent* SpringArm;
@@ -103,6 +111,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UInputAction* Dashes;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UDataAsset* PlayerData;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UInputAction* Paused;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UInputAction* OverlayNext;
@@ -114,22 +124,25 @@ protected:
 	float LifeStealHeal = -2;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category = "Weapons")
 	UWeaponSubsystem* WeaponSubsystem;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapons")
-	TMap<EWeaponCategory, int32> StartingWeapons;
 	UPROPERTY(VisibleAnywhere, Transient, Category = "Weapons")
 	TMap<EWeaponCategory, UChildActorComponent*> WeaponInventory;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapons", meta = (ClampMin = "1"))
-	uint8 InventoryMaxSlots;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
 	UPlayerStatsComponent* PlayerStatsComponent;
+
+	UPROPERTY(EditDefaultsOnly, Category = "PickUpAudioConcurrency")
+	USoundConcurrency* PickUpConcurrency;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category = "Boss")
 	UBossEventSubsystem* BossEventSubsystem;
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	UPROPERTY(EditDefaultsOnly, Category = "LevelUpUX")
+	class UNiagaraSystem* NiagaraLevelComponent;
+
 private:
+	TMap<EWeaponCategory, int32> StartingWeapons;
+	uint8 InventoryMaxSlots;
 	FVector2D LastKnownInput;
 	const FVector Forward = FVector::ForwardVector;
 	const FVector Right = FVector::RightVector;
@@ -142,8 +155,14 @@ private:
 	bool CanDash = true;
 	bool Magnet = false;
 	float MagnetTimer = 0;
+	float EXPPitch;
+	float EXPPitchTimer;
 
 	UPROPERTY(EditDefaultsOnly) TArray<AActor*> ActorsToIgnore;
+	
+	// Damage is blocked for this long from the start of each dash, or for the whole dash if that's longer
+	UPROPERTY(EditDefaultsOnly, Category = "Dash", meta = (ClampMin = "0"))
+	float DashInvincibilityTime = 0.25f;
 
 	// - Debug Overlay -
 #if UE_WITH_CHEAT_MANAGER
@@ -158,10 +177,10 @@ private:
 	void Dash(const FInputActionValue& Value);
 	void PlayerPause(const FInputActionValue& Value);
 	void SetPlayerSpeed(float value);
-	void EnableCollision();
-	void DisableCollision();
 	UFUNCTION()
 	void UpdatePickUpRadius(float value);
 	UFUNCTION()
 	void HandlePickUpOverlap(UPrimitiveComponent* OverlapComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int OtherBodyIndex, bool FromSweep, const FHitResult& SweepResult);
+	UFUNCTION() void PlayEXPSound();
+	void PassiveEnable(EPassives ThePassive);
 };

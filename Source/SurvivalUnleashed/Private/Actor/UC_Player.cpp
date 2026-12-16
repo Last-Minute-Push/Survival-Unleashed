@@ -26,6 +26,9 @@
 #include "Debug/DebugOverlaySubsystem.h"
 #include "Engine/LocalPlayer.h" 
 #include "UserSettings/EnhancedInputUserSettings.h"
+#include "Components/AudioComponent.h"
+#include "NiagaraFunctionLibrary.h"
+
 #include "InputMappingContext.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogPlayer, Log, All);
@@ -39,7 +42,7 @@ AUC_Player::AUC_Player()
 	PrimaryActorTick.bTickEvenWhenPaused = false;
 
 	PlayerStatsComponent = CreateDefaultSubobject<UPlayerStatsComponent>("PlayerStatsComponent");
-	this->GetCharacterMovement()->MaxWalkSpeed = PlayerStatsComponent->GetMoveSpeed();
+
 	this->GetCharacterMovement()->bOrientRotationToMovement = true;
 	this->GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
 	bUseControllerRotationPitch = false;
@@ -64,15 +67,22 @@ AUC_Player::AUC_Player()
 	PickUpRadius = CreateDefaultSubobject<USphereComponent>("PickUpRadius");
 	PickUpRadius->SetupAttachment(GetRootComponent());
 	PickUpRadius->SetCollisionProfileName(FName("PickupRadius"));
-	PickUpRadius->SetSphereRadius(PlayerStatsComponent->GetPickupRange());
 	PickUpRadius->OnComponentBeginOverlap.AddDynamic(this, &AUC_Player::HandlePickUpOverlap);
-	
 }
 
 // Called when the game starts or when spawned
 void AUC_Player::BeginPlay()
 {
 	Super::BeginPlay();
+	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
+	if (GI) {
+		GI->PlayerItself = this;
+		PlayerData = GI->PlayerData;
+		GI->LoadKeyBinds();
+	}
+	LoadPlayerData();
+	EXPPitch = 0.8;
+	EXPPitchTimer = 0;
 	APC = Cast<APlayerController>(GetController());
 	APCP = Cast<APlayerController>(GetController());
 	if (IsValid(APC)) {
@@ -91,10 +101,10 @@ void AUC_Player::BeginPlay()
 				PlayerStatsComponent->OnHealEffect.BindDynamic(PlayerHUD, &UPlayerHUDBase::PlayHealFeedback);
 				PlayerStatsComponent->OnDeath.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetHealth);
 				PlayerStatsComponent->OnEXPPickUp.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetExperience);
+				PlayerStatsComponent->OnEXPEffect.BindDynamic(this, &AUC_Player::PlayEXPSound);
 				PlayerStatsComponent->OnLevelUp.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetLevelAndExp);
 				PlayerStatsComponent->OnLevelUp.BindDynamic(PlayerHUD, &UPlayerHUDBase::SetLevelAndExp);
 				PlayerStatsComponent->OnRadUpdate.BindDynamic(this, &AUC_Player::UpdatePickUpRadius);
-				
 				PlayerStatsComponent->OnWeaponUpgrade.AddDynamic(this, &AUC_Player::SetWeapon);
 				PlayerStatsComponent->OnStatUI.AddDynamic(PlayerHUD, &UPlayerHUDBase::SetStatsText);
 
@@ -161,11 +171,7 @@ void AUC_Player::BeginPlay()
 	}
 
 	UpdatePickUpRadius(GetPlayerStatsComp()->GetPickupRange());
-	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
-	if (GI) {
-		GI->PlayerItself = this;
-		GI->LoadKeyBinds();
-	}
+
 
 	if (UBossEventSubsystem* BS = GetWorld()->GetSubsystem<UBossEventSubsystem>())
 	{
@@ -174,7 +180,7 @@ void AUC_Player::BeginPlay()
 
 	if (BossEventSubsystem)
 	{
-		BossEventSubsystem->OnBossSpawned.AddUObject(PlayerHUD, &UPlayerHUDBase::SpawnBossInfo);
+		BossEventSubsystem->OnBossSpawned.AddUObject(PlayerHUD, &UPlayerHUDBase::SetBossWarning);
 		BossEventSubsystem->OnBossHealthChanged.AddUObject(PlayerHUD, &UPlayerHUDBase::ChangeBossHealth);
 		BossEventSubsystem->OnBossDied.AddUObject(PlayerHUD, &UPlayerHUDBase::BossDeathInfo);
 	}
@@ -185,6 +191,8 @@ void AUC_Player::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	LineDrawtoPlayer();
+	
+	EXPPitchTimer += DeltaTime;
 
 	for (int32 i = 0; i < AttractedActors.Num(); i++) {
 		AActor* Actor = AttractedActors[i].Get();
@@ -194,16 +202,10 @@ void AUC_Player::Tick(float DeltaTime)
 			Actor->AddActorLocalOffset(Offset, false);
 		}
 	}
-	if (GetPlayerStatsComp()->QueueStyle.Num() > 0) {
-		if (GetPlayerStatsComp()->QueueStyle[0] == GetPlayerStatsComp()->ELevelUpStyle::ESP_Focus) {
-			GetPlayerStatsComp()->CallFocusStat();
-			GetPlayerStatsComp()->QueueStyle.RemoveAt(0);
-		}
-		else {
-			GetPlayerStatsComp()->CallLevelUp();
-			GetPlayerStatsComp()->QueueStyle.RemoveAt(0);
-		}
-	}
+	
+	// Opens the first waiting menu; the rest open one after another as each menu closes
+	GetPlayerStatsComp()->OpenNextLevelUp();
+
 	if (GetPlayerStatsComp()->GetRegen() > 0) {
 		RegenTimer += DeltaTime;
 		if (RegenTimer >= GetPlayerStatsComp()->GetRegen()) {
@@ -236,7 +238,6 @@ void AUC_Player::Tick(float DeltaTime)
 			this->AddActorWorldOffset(Offset, true);
 		}
 		else {
-			EnableCollision();
 			SetPlayerSpeed(GetPlayerStatsComp()->GetMoveSpeed());
 			IsDashing = false;
 			DashCDTimer = 0;
@@ -274,7 +275,7 @@ void AUC_Player::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 
 void AUC_Player::SetOwnedWeapons(TArray<FOwnedWeapon>& OwnedWeapons)
 {
-	OwnedWeapons.Empty();
+	OwnedWeapons.Reset();
 	for (auto It = WeaponInventory.begin(); It != WeaponInventory.end(); ++It)
 	{
 		if (ABaseWeapon* W = Cast<ABaseWeapon>(It->Value->GetChildActor()))
@@ -352,7 +353,7 @@ void AUC_Player::PlayerLost()
 	}
 }
 
-UPlayerStatsComponent* AUC_Player::GetPlayerStatsComp()
+UPlayerStatsComponent* AUC_Player::GetPlayerStatsComp() const
 {
 	return PlayerStatsComponent;
 }
@@ -391,8 +392,13 @@ void AUC_Player::Dash(const FInputActionValue& Value)
 	if (CanDash == true && LastKnownInput != FVector2D::Zero()) {
 		IsDashing = true;
 		CanDash = false;
-		DisableCollision();
+		GetPlayerStatsComp()->GrantInvincibility(FMath::Max(DashInvincibilityTime, GetPlayerStatsComp()->GetDashLength()));
 		SetPlayerSpeed(GetPlayerStatsComp()->GetMoveSpeed() * 4);
+
+		if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+		{
+			I->PlaySoundInterrupt(I->GetLibrary()->SFX_PlayerDash);
+		}
 	}
 
 }
@@ -435,16 +441,6 @@ void AUC_Player::SetPlayerSpeed(float value)
 	this->GetCharacterMovement()->MaxWalkSpeed = value;
 }
 
-void AUC_Player::EnableCollision()
-{
-	GetCapsuleComponent()->SetGenerateOverlapEvents(true);
-}
-
-void AUC_Player::DisableCollision()
-{
-	GetCapsuleComponent()->SetGenerateOverlapEvents(false);
-}
-
 void AUC_Player::LevelUpPause()
 {
 	APlayerController* PController = Cast<APlayerController>(GetController());
@@ -459,6 +455,7 @@ void AUC_Player::LevelUpPause()
 	}
 	PController->SetPause(true);
 	isPaused = true;
+
 }
 
 void AUC_Player::LevelUpResume()
@@ -471,6 +468,8 @@ void AUC_Player::LevelUpResume()
 
 	PController->SetPause(false);
 	isPaused = false;
+
+	SpawnLevelUX();
 }
 
 void AUC_Player::PauseGame()
@@ -509,12 +508,13 @@ void AUC_Player::PauseGame()
 
 void AUC_Player::ResumeGame()
 {
+
 	APlayerController* PController = Cast<APlayerController>(GetController());
 	if (!PController || !isPaused)
 	{
 		return;
 	}
-
+	OnResume.ExecuteIfBound();
 	PController->SetPause(false);
 	isPaused = false;
 
@@ -544,12 +544,55 @@ void AUC_Player::HandlePickUpOverlap(UPrimitiveComponent* OverlapComponent, AAct
 		AEXP_PickUp* EXP_PickUp = Cast<AEXP_PickUp>(OtherActor);
 		AHealth_PickUp* Health_PickUp = Cast<AHealth_PickUp>(OtherActor);
 		AMagnet_PickUp* Magnet_PickUp = Cast<AMagnet_PickUp>(OtherActor);
+
+		
 		if (EXP_PickUp || Health_PickUp || Magnet_PickUp) {
 			AttractedActors.Add(OtherActor);
 		}
 		else {
 			return;
 		}
+	}
+}
+
+void AUC_Player::PlayEXPSound()
+{
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		if (I->GetLibrary()->SFX_EXPPickUp) {
+
+			if (EXPPitchTimer >= 3)
+			{
+				EXPPitchTimer = 0;
+				EXPPitch = 0.8;
+			}
+			else
+			{
+				EXPPitchTimer = 0;
+			}
+
+			EXPPitch = EXPPitch + 0.2f;
+			I->PlaySound(I->GetLibrary()->SFX_EXPPickUp, EXPPitch);
+		}
+
+	}
+}
+
+void AUC_Player::PassiveEnable(EPassives ThePassive)
+{
+	switch (ThePassive) {
+	case(EPassives::Villager):
+		GetPlayerStatsComp()->BalancedPassive = true;
+		break;
+	case(EPassives::Wizard):
+		GetPlayerStatsComp()->WizardPassive = true;
+		break;
+	case(EPassives::Fighter):
+		GetPlayerStatsComp()->WarriorPassive = true;
+		break;
+	case(EPassives::Ranger):
+		GetPlayerStatsComp()->ModernPassive = true;
+		break;
 	}
 }
 
@@ -570,6 +613,54 @@ void AUC_Player::UpdateKeyBinds()
 			UserSettings->ApplySettings();
 			UserSettings->AsyncSaveSettings();
 		}
+	}
+}
+
+void AUC_Player::LoadPlayerData()
+{
+	if (PlayerData) {
+		if (GetPlayerStatsComp()) {
+			UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(PlayerData);
+			if (Data) {
+				PassiveEnable(Data->Passive);
+				GetPlayerStatsComp()->SetAttack(Data->Attack);
+				GetPlayerStatsComp()->SetMaxHealth(Data->MaxHealth);
+				GetPlayerStatsComp()->SetDashCooldown(Data->DashCooldown);
+				GetPlayerStatsComp()->SetDashingLength(Data->DashLength);
+				GetPlayerStatsComp()->SetRegen(Data->Regen);
+				GetPlayerStatsComp()->SetProjectileAmount(Data->ProjectileAmount);
+				GetPlayerStatsComp()->SetProjectileSpeed(Data->ProjectileSpeed);
+				GetPlayerStatsComp()->SetPickupRange(Data->PickupRange);
+				GetPlayerStatsComp()->SetMoveSpeeds(Data->MoveSpeed);
+				GetPlayerStatsComp()->SetEvasion(Data->Evasion);
+				GetPlayerStatsComp()->SetLifeStealStat(Data->LifeSteal);
+				GetPlayerStatsComp()->SetWeaponAttack(Data->WeaponAttack);
+				GetPlayerStatsComp()->SetDefense(Data->Defense);
+				GetPlayerStatsComp()->SetAttackSpeed(Data->AttackSpeed);
+				GetPlayerStatsComp()->SetHealAmount(Data->HealAmount);
+				GetPlayerStatsComp()->SetEXPGain(Data->EXPGain);
+				GetPlayerStatsComp()->SetReflectStat(Data->Reflect);
+				GetMesh()->SetSkeletalMeshAsset(Data->Model);
+				GetMesh()->SetAnimInstanceClass(Data->Animation);
+				StartingWeapons = Data->StartingWeapons;
+				SetInventoryMaxSlots(Data->InventoryMaxSlots);
+				GetCharacterMovement()->MaxWalkSpeed = PlayerStatsComponent->GetMoveSpeed();
+				PickUpRadius->SetSphereRadius(PlayerStatsComponent->GetPickupRange());
+			}
+		}
+	}
+}
+
+void AUC_Player::SpawnLevelUX()
+{
+	if (NiagaraLevelComponent != nullptr) {
+		UE_LOG(LogPlayer, Log, TEXT("SpawnLevelUX Spawned!!!"));
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, NiagaraLevelComponent, this->GetActorLocation(), this->GetActorRotation(),
+			this->GetActorScale(), true, true, ENCPoolMethod::AutoRelease, true);
+	}
+	else
+	{
+		UE_LOG(LogPlayer, Error, TEXT("LevelUX Niagara Component is not set!!!"));
 	}
 }
 

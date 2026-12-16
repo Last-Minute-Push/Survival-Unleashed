@@ -3,8 +3,10 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
 
-void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossName, float MaxHealth)
+void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossName, float MaxHealth,
+	TConstArrayView<float> InPhaseThresholds)
 {
 	if (bBossActive)
 	{
@@ -17,6 +19,11 @@ void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossN
 	BossMaxHealth = FMath::Max(MaxHealth, 1.f);
 	BossHealth = BossMaxHealth;
 	bBossActive = true;
+
+	// Set before the broadcast, so the HUD can place the phase markers when it builds the bar
+	PhaseThresholds.Reset();
+	PhaseThresholds.Append(InPhaseThresholds.GetData(), InPhaseThresholds.Num());
+	BossPhase = 1;
 
 	OnBossSpawned.Broadcast(BossName, BossMaxHealth);
 }
@@ -49,8 +56,58 @@ void UBossEventSubsystem::ReportBossDied()
 	BossHealth = 0.f;
 	bBossActive = false;
 	Boss.Reset();
+	PhaseThresholds.Reset();
+	BossPhase = 0;
 
 	OnBossDied.Broadcast();
+}
+
+void UBossEventSubsystem::ReportBossPhase(int32 Phase)
+{
+	if (!bBossActive || Phase <= BossPhase)
+	{
+		return;
+	}
+
+	BossPhase = Phase;
+	OnBossPhaseChanged.Broadcast(BossPhase);
+}
+
+namespace
+{
+	// Collected chests go back to the pool hidden
+	bool IsChestWaiting(const AActor* Chest) { return Chest && !Chest->IsHidden(); }
+}
+
+void UBossEventSubsystem::ReportBossChest(AActor* Chest)
+{
+	// Forget collected chests first. A pooled chest can come back for a later boss, so AddUnique keeps it listed once.
+	BossChests.RemoveAll([](const TWeakObjectPtr<AActor>& Weak) { return !IsChestWaiting(Weak.Get()); });
+	if (Chest)
+	{
+		BossChests.AddUnique(Chest);
+	}
+}
+
+AActor* UBossEventSubsystem::GetNearestBossChest(const FVector& Location) const
+{
+	AActor* Nearest = nullptr;
+	float NearestDistSq = TNumericLimits<float>::Max();
+	for (const TWeakObjectPtr<AActor>& Weak : BossChests)
+	{
+		AActor* Chest = Weak.Get();
+		if (!IsChestWaiting(Chest))
+		{
+			continue;
+		}
+		const float DistSq = FVector::DistSquared2D(Chest->GetActorLocation(), Location);
+		if (DistSq < NearestDistSq)
+		{
+			NearestDistSq = DistSq;
+			Nearest = Chest;
+		}
+	}
+	return Nearest;
 }
 
 bool UBossEventSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -110,10 +167,47 @@ namespace BossEventDebug
 				}
 
 				Events->ReportBossHealth(Events->GetBossHealth() - FCString::Atof(*Args[0]));
+
+				// Phase 1 + however many thresholds the health is now below, like a real boss with phases
+				const float Fraction = Events->GetBossHealth() / Events->GetBossMaxHealth();
+				int32 Phase = 1;
+				for (const float Threshold : Events->GetPhaseThresholds())
+				{
+					Phase += Fraction <= Threshold ? 1 : 0;
+				}
+				Events->ReportBossPhase(Phase);
+
 				if (Events->GetBossHealth() <= 0.f)
 				{
 					Events->ReportBossDied();
 				}
+			}));
+
+	static FAutoConsoleCommandWithWorldAndArgs FakePhased(
+		TEXT("su.Boss.FakePhased"),
+		TEXT("Starts a fake boss fight with phases at 66% and 33%, for testing the phase markers. Args: [MaxHealth=12000]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+			{
+				if (UBossEventSubsystem* Events = Get(World))
+				{
+					const float MaxHealth = Args.Num() > 0 ? FCString::Atof(*Args[0]) : 12000.f;
+					Events->ReportBossSpawned(nullptr, FText::FromString(TEXT("Gaia's Avatar")), MaxHealth, TArray<float>({ 0.66f, 0.33f }));
+				}
+			}));
+
+	static FAutoConsoleCommandWithWorldAndArgs DamageBoss(
+		TEXT("su.Boss.Damage"),
+		TEXT("Deals real damage to the boss in the current fight, through its normal damage path. Args: <Amount>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+			{
+				UBossEventSubsystem* Events = Get(World);
+				AActor* Boss = Events ? Events->GetBoss() : nullptr;
+				if (!Boss || Args.Num() == 0)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("su.Boss.Damage: no real boss fight running, or no amount given."));
+					return;
+				}
+				UGameplayStatics::ApplyDamage(Boss, FCString::Atof(*Args[0]), nullptr, nullptr, nullptr);
 			}));
 
 	static FAutoConsoleCommandWithWorldAndArgs FakeDie(

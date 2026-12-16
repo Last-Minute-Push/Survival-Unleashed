@@ -38,6 +38,7 @@ class SURVIVALUNLEASHED_API UDebugOverlaySubsystem : public UTickableWorldSubsys
 	FDebugValueData* FindKey(const FName& OverlayName, const FName& CategoryName, const FName& VariableName);
 	UFUNCTION() inline int32 GetFPS() const { return FPS; }
 	UFUNCTION() inline float GetFTime() const { return FTime; }
+	UFUNCTION() inline int32 GetFrameCounter() const { return GFrameNumber; }
 	UFUNCTION() void HandleDamagePerSecond(AEnemyBase* Enemy, float Damage, AActor* DamageCauser);
 
 protected:

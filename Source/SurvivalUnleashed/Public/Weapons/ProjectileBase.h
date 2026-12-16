@@ -10,6 +10,7 @@
 class UCapsuleComponent;
 class UStaticMeshComponent;
 class AProjectileBase;
+class UEnemyBase;
 
 // Called once per enemy hit. Single-cast and reassigned on every launch, so a reused
 // projectile never keeps a binding from the weapon that fired it last time.
@@ -35,6 +36,10 @@ struct FProjectileLaunchParams
 	// Extra enemies it can pass through: 0 = stops at the first hit, -1 = unlimited
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile", meta = (ClampMin = "-1"))
 	int32 Pierce = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile")
+
+	bool bStationary = false;
 };
 
 UCLASS(Abstract)
@@ -55,6 +60,12 @@ public:
 	// Launches the projectile. Called by Fire() after acquiring from the pool.
 	void Launch(AActor* OwningWeapon, const FProjectileLaunchParams& Params, FOnProjectileHit OnHit);
 
+	// Adds a target to the array of already hit targets.
+	void AddToHitList(const AActor* Target);
+
+	// Compares a target with all target already hit by the projectile.
+	bool HasBeenHit(const AActor* Target) const;
+
 	virtual void OnPoolAcquire_Implementation() override;
 	virtual void OnPoolRelease_Implementation() override;
 	virtual void Tick(float DeltaTime) override;
@@ -74,16 +85,19 @@ protected:
 	// What this projectile hits
 	virtual bool IsValidTarget(const AActor * Target) const;
 
+	inline void ResetAlreadyHit() { AlreadyHit.Reset(); }
+
+	void ReleaseToPool();
+
 private:
 	UFUNCTION()
 	void OnCollisionBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	void HandleHit(AActor* Target);
-	void ReleaseToPool();
 
 	FOnProjectileHit HitCallback;
-	TArray<TWeakObjectPtr<AActor>> AlreadyHit;
+	TArray<TWeakObjectPtr<const AActor>> AlreadyHit;
 
 	FVector Direction = FVector::ForwardVector;
 	float Speed = 0.f;
