@@ -455,7 +455,7 @@ void UPlayerStatsComponent::SetProjectileAmount(float amount)
 
 void UPlayerStatsComponent::LevelUpProjectileAmount()
 {
-	SetProjectileAmount(ProjectileAmount + 1.0f);
+	SetProjectileAmount(ProjectileAmount + 0.2f);
 }
 
 float UPlayerStatsComponent::GetProjectileSpeed()

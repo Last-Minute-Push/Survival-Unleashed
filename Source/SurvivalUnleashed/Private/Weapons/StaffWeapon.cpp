@@ -105,7 +105,14 @@ int32 AStaffWeapon::GetShotCount() const
 	if (ParentStats)
 	{
 		// The stat starts at 1 (one projectile), so only what's above 1 is extra
-		Shots += FMath::Max(0, FMath::FloorToInt(ParentStats->GetProjectileAmount()) - 1);
+		int amount = (int)ParentStats->GetProjectileAmount();
+		if (((int) ParentStats->GetProjectileAmount()) < ParentStats->GetProjectileAmount()) {
+			float percent = (float)(ParentStats->GetProjectileAmount() - (int)ParentStats->GetProjectileAmount());
+			if (FMath::FRand() <= percent) {
+				amount = (int)ParentStats->GetProjectileAmount() + 1;
+			}
+		}
+		Shots += FMath::Max(0, amount - 1);
 	}
 	return FMath::Max(Shots, 1);
 }
