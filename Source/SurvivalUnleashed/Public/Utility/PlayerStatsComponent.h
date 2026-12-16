@@ -255,6 +255,9 @@ public:
 	float GetCurrentHealth();
 	void SetCurrentHealth(float health);
 
+	void ApplyHeal();
+	void GivePoints();
+
 	float GetAttack(); // stat flat value is the % amount!
 	void SetAttack(float attack); // Set flat value ex: 1.2 for 20% more attack
 	UFUNCTION()
