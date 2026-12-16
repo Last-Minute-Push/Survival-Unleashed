@@ -24,6 +24,7 @@
 #include "Engine/LocalPlayer.h" 
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "Components/AudioComponent.h"
+#include "NiagaraFunctionLibrary.h"
 
 #include "InputMappingContext.h"
 
@@ -416,6 +417,7 @@ void AUC_Player::LevelUpPause()
 	}
 	PController->SetPause(true);
 	isPaused = true;
+
 }
 
 void AUC_Player::LevelUpResume()
@@ -428,6 +430,8 @@ void AUC_Player::LevelUpResume()
 
 	PController->SetPause(false);
 	isPaused = false;
+
+	SpawnLevelUX();
 }
 
 void AUC_Player::PauseGame()
@@ -606,6 +610,19 @@ void AUC_Player::LoadPlayerData()
 				PickUpRadius->SetSphereRadius(PlayerStatsComponent->GetPickupRange());
 			}
 		}
+	}
+}
+
+void AUC_Player::SpawnLevelUX()
+{
+	if (NiagaraLevelComponent != nullptr) {
+		UE_LOG(LogPlayer, Log, TEXT("SpawnLevelUX Spawned!!!"));
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, NiagaraLevelComponent, this->GetActorLocation(), this->GetActorRotation(),
+			this->GetActorScale(), true, true, ENCPoolMethod::AutoRelease, true);
+	}
+	else
+	{
+		UE_LOG(LogPlayer, Error, TEXT("LevelUX Niagara Component is not set!!!"));
 	}
 }
 

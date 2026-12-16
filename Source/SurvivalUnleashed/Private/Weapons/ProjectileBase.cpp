@@ -82,7 +82,7 @@ void AProjectileBase::Launch(AActor* OwningWeapon, const FProjectileLaunchParams
 	bSpent = false;
 	SetActorTickEnabled(true);
 
-	if (Speed <= 0.f || RangeRemaining <= 0.f)
+	if (!Params.bStationary && (Speed <= 0.f || RangeRemaining <= 0.f))
 	{
 		UE_LOG(LogProjectile, Warning, TEXT("%s launched with no speed or range"), *GetName());
 		bSpent = true; // released next Tick instead of sitting in the world forever

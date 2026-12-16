@@ -36,6 +36,10 @@ struct FProjectileLaunchParams
 	// Extra enemies it can pass through: 0 = stops at the first hit, -1 = unlimited
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile", meta = (ClampMin = "-1"))
 	int32 Pierce = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile")
+
+	bool bStationary = false;
 };
 
 UCLASS(Abstract)
@@ -81,13 +85,16 @@ protected:
 	// What this projectile hits
 	virtual bool IsValidTarget(const AActor * Target) const;
 
+	inline void ResetAlreadyHit() { AlreadyHit.Reset(); }
+
+	void ReleaseToPool();
+
 private:
 	UFUNCTION()
 	void OnCollisionBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	void HandleHit(AActor* Target);
-	void ReleaseToPool();
 
 	FOnProjectileHit HitCallback;
 	TArray<TWeakObjectPtr<const AActor>> AlreadyHit;

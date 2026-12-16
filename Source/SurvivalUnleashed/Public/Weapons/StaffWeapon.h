@@ -41,7 +41,7 @@ protected:
 
 
 	// Up to Count nearest living enemies within Range of the player, nearest first
-	void FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets) const;
+	void FindTargets(int32 Count, float Range, TArray<const AEnemyBase*>& OutTargets, bool bNearest = false) const;
 
 	FVector GetFireOrigin() const;
 	const UStaffData* GetStaffData() const;

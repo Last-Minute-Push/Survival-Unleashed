@@ -67,6 +67,13 @@ public:
 	// Null during a fake fight from the debug commands
 	AActor* GetBoss() const { return Boss.Get(); }
 
+	// Called by a boss when it drops its Boss Chest.
+	void ReportBossChest(AActor * Chest);
+	
+	// The uncollected Boss Chest nearest to Location, or null if none are left.
+	// A collected chest goes back to the pool hidden, so it counts as gone.
+	AActor * GetNearestBossChest(const FVector & Location) const;
+
 protected:
 	// Only real game worlds, not editor preview worlds
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
@@ -79,4 +86,5 @@ private:
 	bool bBossActive = false;
 	TArray<float> PhaseThresholds;
 	int32 BossPhase = 0;
+	TArray<TWeakObjectPtr<AActor>> BossChests;
 };

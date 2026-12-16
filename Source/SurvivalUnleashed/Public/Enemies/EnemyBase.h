@@ -19,6 +19,10 @@ namespace EnemyMaterialData
 	constexpr int32 StatusTint = 3; // slots 3-6: tint RGB + strength (A = 0 means no tint)
 	constexpr int32 AttackPose = 7;
 	constexpr int32 EliteOutline = 8; // slots 8-11: outline RGB + strength (A = 0 means not an Elite)
+	// 12-14 are Gaia's own
+	constexpr int32 AnimHold = 15;       // world time the animation stopped at; 0 while it runs
+	constexpr int32 AnimTimeOffset = 16; // seconds of animation lost to earlier holds
+	constexpr int32 AnimTwitch = 17;     // 1 while Stunned: a small shake around the held pose
 }
 
 // An Elite's one modifier. None = a normal enemy.
@@ -255,6 +259,12 @@ private:
 	void ClearStatuses();
 	void RefreshStatusTint();
 	bool IsDisabled() const { return IsStatusActive(EEnemyStatus::Freeze) || IsStatusActive(EEnemyStatus::Stun); }
+
+	// Freeze and Stun hold the WPO animation still; Stun adds a twitch. Sends to the material only when something changes.
+	void RefreshAnimHold();
+	float AnimHoldStart = 0.f;  // world time the hold began; 0 while animating
+	float AnimTimeLost = 0.f;   // seconds of animation lost to holds so far, so it resumes where it stopped
+	bool bAnimTwitching = false;
 
 
 	// Largest SeparationRadius of any enemy that has begun play; widens neighbor searches

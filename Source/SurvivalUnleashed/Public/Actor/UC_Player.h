@@ -96,6 +96,8 @@ public:
 	void LoadPlayerData();
 
 	FOnResume OnResume;
+
+	UFUNCTION() void SpawnLevelUX();
 protected:
 	UPROPERTY(Category = Character, VisibleAnywhere)
 	class USpringArmComponent* SpringArm;
@@ -133,6 +135,9 @@ protected:
 	UBossEventSubsystem* BossEventSubsystem;
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "LevelUpUX")
+	class UNiagaraSystem* NiagaraLevelComponent;
 
 private:
 	TMap<EWeaponCategory, int32> StartingWeapons;

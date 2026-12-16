@@ -347,6 +347,7 @@ void AEnemyBase::ApplyStatus(EEnemyStatus Status, float Duration, float Magnitud
 		S.PullCenter = PullCenter; // the latest tornado wins
 	}
 	RefreshStatusTint();
+	RefreshAnimHold();
 }
 
 bool AEnemyBase::IsStatusActive(EEnemyStatus Status) const
@@ -395,6 +396,7 @@ void AEnemyBase::UpdateStatuses(float DeltaTime)
 	if (bChanged)
 	{
 		RefreshStatusTint();
+		RefreshAnimHold();
 	}
 }
 
@@ -406,6 +408,13 @@ void AEnemyBase::ClearStatuses()
 	}
 	LastTintStatus = INDEX_NONE;
 	SetMaterialColor(EnemyMaterialData::StatusTint, FLinearColor::Transparent); // (0,0,0,0) = no tint
+
+	AnimHoldStart = 0.f;
+	AnimTimeLost = 0.f;
+	bAnimTwitching = false;
+	SetMaterialData(EnemyMaterialData::AnimHold, 0.f);
+	SetMaterialData(EnemyMaterialData::AnimTimeOffset, 0.f);
+	SetMaterialData(EnemyMaterialData::AnimTwitch, 0.f);
 }
 
 void AEnemyBase::RefreshStatusTint()
@@ -422,6 +431,36 @@ void AEnemyBase::RefreshStatusTint()
 	{
 		LastTintStatus = TintStatus;
 		SetMaterialColor(EnemyMaterialData::StatusTint, Tint);
+	}
+}
+
+void AEnemyBase::RefreshAnimHold()
+{
+	const bool bFrozen = IsStatusActive(EEnemyStatus::Freeze);
+	const bool bStunned = IsStatusActive(EEnemyStatus::Stun);
+	const float Now = GetWorld()->GetTimeSeconds();
+
+	if ((bFrozen || bStunned) && AnimHoldStart <= 0.f)
+	{
+		// The material's Time node runs on this same world time, so the pose stops exactly where it is
+		AnimHoldStart = FMath::Max(Now, KINDA_SMALL_NUMBER); // 0 means "not held"
+		SetMaterialData(EnemyMaterialData::AnimHold, AnimHoldStart);
+	}
+	else if (!bFrozen && !bStunned && AnimHoldStart > 0.f)
+	{
+		// Resume from the held pose instead of jumping ahead by the time spent held
+		AnimTimeLost += Now - AnimHoldStart;
+		AnimHoldStart = 0.f;
+		SetMaterialData(EnemyMaterialData::AnimTimeOffset, AnimTimeLost);
+		SetMaterialData(EnemyMaterialData::AnimHold, 0.f);
+	}
+
+	// Frozen is perfectly still, even when also Stunned
+	const bool bTwitch = bStunned && !bFrozen;
+	if (bTwitch != bAnimTwitching)
+	{
+		bAnimTwitching = bTwitch;
+		SetMaterialData(EnemyMaterialData::AnimTwitch, bTwitch ? 1.f : 0.f);
 	}
 }
 
@@ -665,6 +704,8 @@ void AEnemyBase::RevertFlash()
 
 void AEnemyBase::UpdateMoveAmount(float DeltaTime)
 {
+	if (AnimHoldStart > 0.f) return;
+
 	const float MaxSpeed = GetMoveSpeed();
 	const float Target = MaxSpeed > 0.f ? FMath::Clamp(CurrentVelocity.Size() / MaxSpeed, 0.f, 1.f) : 0.f;
 	MoveAmount = FMath::FInterpTo(MoveAmount, Target, DeltaTime, MoveAmountInterpSpeed);

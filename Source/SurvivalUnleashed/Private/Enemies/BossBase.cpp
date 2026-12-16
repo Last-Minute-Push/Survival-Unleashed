@@ -166,7 +166,11 @@ void ABossBase::SpawnBossChest() const
 	// LastLocation is the capsule's center, so drop it to the ground
 	const UCapsuleComponent* CapsuleComp = Cast<UCapsuleComponent>(GetRootComponent());
 	const float HalfHeight = CapsuleComp ? CapsuleComp->GetScaledCapsuleHalfHeight() : 0.f;
-	Pool->Acquire(BossChestClass, FTransform(LastLocation - FVector(0.f, 0.f, HalfHeight)));
+	AActor* Chest = Pool->Acquire(BossChestClass, FTransform(LastLocation - FVector(0.f, 0.f, HalfHeight)));
+	if (UBossEventSubsystem* Events = GetBossEvents())
+	{
+		Events->ReportBossChest(Chest);
+	}
 }
 
 UBossEventSubsystem* ABossBase::GetBossEvents() const

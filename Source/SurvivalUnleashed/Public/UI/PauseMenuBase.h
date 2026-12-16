@@ -24,12 +24,17 @@ protected:
 	UPROPERTY() class AUC_Player* PlayerPawn;
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* ContinueButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* OptionsButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* QuitButton;
 	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* BlurEffect;
+
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* RunInfoLabels_TextBlock;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* RunInfoValues_TextBlock;
+	void RefreshRunInfo();
 
 	UFUNCTION()
 	void ResumeGame();

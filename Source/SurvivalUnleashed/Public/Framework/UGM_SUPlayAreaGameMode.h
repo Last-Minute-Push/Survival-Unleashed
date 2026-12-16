@@ -32,6 +32,12 @@ public:
 	int32 GetCountdownRemaining() const { return CountdownRemaining; } // for widgets created mid-countdown
 	float GetRunTime() const; // 0 until the countdown ends; pauses with the game
 	void SkipRunTime(float Seconds) { if (bRunStarted) { RunStartTime -= Seconds; } }
+
+	// For the pause menu's run info
+	int32 GetRunKills() const { return RunKills; }
+	int32 GetRunBossKills() const { return RunBossKills; }
+	int32 GetRunEliteKills() const { return RunEliteKills; }
+
 protected:
 	AUGM_SUPlayAreaGameMode();
 	virtual void BeginPlay() override;
@@ -75,6 +81,13 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<class UCountdownWidget> CountdownClass;
+
+	// The off-screen boss and Boss Chest arrow (WBP_BossArrow)
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UBossArrowWidget> BossArrowClass;
+	
+	UPROPERTY()
+	TObjectPtr<UBossArrowWidget> BossArrow;
 	
 	FTimerHandle CountdownTimer;
 	int32 CountdownRemaining = 0;
@@ -88,6 +101,25 @@ protected:
 	
 	// Ends the run once: a death (from the player's OPL) or a victory (Gaia's Avatar dying)
 	void EndRun(bool bVictory);
+
+	// - Victory sequence: Gaia falls -> player invincible -> slow motion -> fade -> results -
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float VictoryTimeDilation = 0.25f;
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0"))
+	float VictorySlowMoSeconds = 2.f; // real seconds, not slowed ones
+	UPROPERTY(EditDefaultsOnly, Category = "Run|Victory", meta = (ClampMin = "0"))
+	float VictoryFadeSeconds = 1.f;
+	
+	FTimerHandle VictoryTimer;
+	bool bVictoryPending = false;
+	float VictoryRunTime = -1.f; // the run clock stops the moment she falls
+	
+	void BeginVictory();
+	void StartVictoryFade();
+	void FinishVictory();
+	
+	// Runs one frame after the player dies, so a win in that same frame takes priority
+	void ConfirmPlayerDeath();
 	
 	// Saves the run and returns what was saved, so the results screen shows the same numbers
 	FRunResults RecordRun(bool bVictory);
