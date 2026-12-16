@@ -56,6 +56,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Upgrade Card")
 	FUpgradeCardInfo HealInfo;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Upgrade Card")
+	FUpgradeCardInfo PointsInfo;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Upgrade Card") 
 	TMap<EWeaponCategory, UTexture2D*> FallbackWeaponIcons;
 

@@ -51,6 +51,7 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 
 		Info = WeaponsInfo.Find(Offer.Weapon);
 	}
+	
 
 	// Set the offer's info
 
@@ -67,23 +68,35 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 	}
 
 	// Name
-	if (WeaponUpgradeInfo && !WeaponUpgradeInfo->Name.IsEmpty()) // Weapon Upgrade Override
-	{
-		NameText->SetText(WeaponUpgradeInfo->Name);
+	if (Offer.Kind == EUpgradeKind::Heal || Offer.Kind == EUpgradeKind::Points) {
+		if (Offer.Kind == EUpgradeKind::Points)
+		{
+			NameText->SetText(PointsInfo.Name);
+		}
+		else
+		{
+			NameText->SetText(HealInfo.Name);
+		}
 	}
-	else if (Info && !Info->Name.IsEmpty()) // Defaults
-	{
-		NameText->SetText(Info->Name);
-	}
-	else // missing row in Class Defaults: still show something readable // Fallback
-	{
-		NameText->SetText(Offer.Kind == EUpgradeKind::Weapon
-			? StaticEnum<EWeaponCategory>()->GetDisplayNameTextByIndex(static_cast<int64>(Offer.Weapon))
-			: StaticEnum<EPlayerStats>()->GetDisplayNameTextByValue(static_cast<int64>(Offer.Stat)));
+	else {
+		if (WeaponUpgradeInfo && !WeaponUpgradeInfo->Name.IsEmpty()) // Weapon Upgrade Override
+		{
+			NameText->SetText(WeaponUpgradeInfo->Name);
+		}
+		else if (Info && !Info->Name.IsEmpty()) // Defaults
+		{
+			NameText->SetText(Info->Name);
+		}
+		else // missing row in Class Defaults: still show something readable // Fallback
+		{
+			NameText->SetText(Offer.Kind == EUpgradeKind::Weapon
+				? StaticEnum<EWeaponCategory>()->GetDisplayNameTextByIndex(static_cast<int64>(Offer.Weapon))
+				: StaticEnum<EPlayerStats>()->GetDisplayNameTextByValue(static_cast<int64>(Offer.Stat)));
+		}
 	}
 
 	// Level
-	if (Offer.Kind == EUpgradeKind::Heal) // Heal Override
+	if (Offer.Kind == EUpgradeKind::Heal || Offer.Kind == EUpgradeKind::Points) // Heal Override
 	{
 		LevelText->SetText(FText::GetEmpty());
 	}
@@ -97,13 +110,25 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 	}
 
 	// Description
-	if (WeaponUpgradeInfo && !WeaponUpgradeInfo->Description.IsEmpty()) // Weapon Upgrade Override
+	if (Offer.Kind == EUpgradeKind::Heal || Offer.Kind == EUpgradeKind::Points)
 	{
-		DescriptionText->SetText(WeaponUpgradeInfo->Description);
+		if (Offer.Kind == EUpgradeKind::Heal) {
+			DescriptionText->SetText(INVTEXT("Restore 25% of your health back!"));
+		}
+		else
+		{
+			DescriptionText->SetText(PointsInfo.Description);
+		}
 	}
-	else if (Info && !Info->Description.IsEmpty()) // Defaults
-	{
-		DescriptionText->SetText(Info->Description);
+	else {
+		if (WeaponUpgradeInfo && !WeaponUpgradeInfo->Description.IsEmpty()) // Weapon Upgrade Override
+		{
+			DescriptionText->SetText(WeaponUpgradeInfo->Description);
+		}
+		else if (Info && !Info->Description.IsEmpty()) // Defaults
+		{
+			DescriptionText->SetText(Info->Description);
+		}
 	}
 }
 

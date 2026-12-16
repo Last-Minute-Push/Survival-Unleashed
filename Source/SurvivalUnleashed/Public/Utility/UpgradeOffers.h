@@ -9,7 +9,7 @@ class UWeaponData;
 class UWeaponSubsystem;
 
 UENUM(BlueprintType)
-enum class EUpgradeKind : uint8 { Stat, Weapon, Heal };
+enum class EUpgradeKind : uint8 { Stat, Weapon, Heal, Points };
 
 // One card on the level-up screen
 USTRUCT(BlueprintType)

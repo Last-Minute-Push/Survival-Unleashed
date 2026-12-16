@@ -380,6 +380,17 @@ void UPlayerStatsComponent::SetCurrentHealth(float health)
 {
 	CurrentHealth = health;
 }
+void UPlayerStatsComponent::ApplyHeal()
+{
+	float NewValue = MaxHealth * 0.25;
+	CurrentHealth = FMath::Clamp((CurrentHealth + NewValue), 0, MaxHealth);
+	OnHeal.ExecuteIfBound(CurrentHealth/MaxHealth);
+	OnHealEffect.ExecuteIfBound();
+}
+void UPlayerStatsComponent::GivePoints()
+{
+
+}
 float UPlayerStatsComponent::GetAttack()
 {
 	const float Base = Attack + GetPermanentBonus(EPlayerStats::EPS_Attack);
