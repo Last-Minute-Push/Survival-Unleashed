@@ -65,6 +65,7 @@ public:
 	void ResumeGame();
 	void PlayerLost();
 	void MagnetEnable();
+	void LineDrawtoPlayer();
 
 	UCapsuleComponent* GetCapsuleComponent();
 	USphereComponent* GetRadiusComponent();
@@ -157,6 +158,8 @@ private:
 	float EXPPitch;
 	float EXPPitchTimer;
 
+	UPROPERTY(EditDefaultsOnly) TArray<AActor*> ActorsToIgnore;
+	
 	// Damage is blocked for this long from the start of each dash, or for the whole dash if that's longer
 	UPROPERTY(EditDefaultsOnly, Category = "Dash", meta = (ClampMin = "0"))
 	float DashInvincibilityTime = 0.25f;

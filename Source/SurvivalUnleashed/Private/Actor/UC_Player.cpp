@@ -3,6 +3,7 @@
 
 #include "Actor/UC_Player.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Framework/SUCollision.h"
 #include "Camera/CameraComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -11,11 +12,14 @@
 #include "Components/ChildActorComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Camera/CameraComponent.h"
 #include "Weapons/BaseWeapon.h"
 #include "Actor/EXP_PickUp.h"
 #include "UI/LevelUpScreen.h"
 #include "Weapons/WeaponSubsystem.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Actor/Health_PickUp.h"
 #include "Actor/Magnet_PickUp.h"
 #include "GenericPlatform/GenericPlatformMath.h"
@@ -186,6 +190,8 @@ void AUC_Player::BeginPlay()
 void AUC_Player::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	LineDrawtoPlayer();
 	
 	EXPPitchTimer += DeltaTime;
 
@@ -288,6 +294,31 @@ void AUC_Player::MagnetEnable()
 {
 	Magnet = true;
 	UpdatePickUpRadius(9999);
+}
+
+void AUC_Player::LineDrawtoPlayer()
+{
+
+	FHitResult Result;
+
+	FVector halfSize = { 200.0f,200.0f,0};
+
+	FVector Start = Camera->GetComponentLocation();
+	FVector End = this->GetActorLocation();
+	End.Z += 40;
+
+	GetWorld()->LineTraceSingleByChannel(Result, Start, End, ECollisionChannel::ECC_Visibility);
+	
+	if (Result.bBlockingHit == false)
+	{
+		PlayerHUD->playerhidden = false;
+	}
+	else
+	{
+		PlayerHUD->playerhidden = true;
+		UE_LOG(LogPlayer, Log, TEXT("Player is Hidden"));
+	}
+
 }
 
 void AUC_Player::PlayerLost()
