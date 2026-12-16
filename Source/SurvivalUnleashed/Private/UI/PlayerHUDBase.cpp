@@ -4,6 +4,7 @@
 
 #include "UI/PlayerHUDBase.h"
 #include "UI/WeaponSlotsUI.h"
+#include "UI/PlayerMarkerLayout.h"
 #include "Components/ProgressBar.h"
 #include "Components/VerticalBox.h"
 #include "Components/HorizontalBox.h"
@@ -43,6 +44,15 @@ void UPlayerHUDBase::NativeConstruct()
 void UPlayerHUDBase::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (playerhidden)
+	{
+		MarkerLayout->Hidden = true;
+	}
+	else
+	{
+		MarkerLayout->Hidden = false;
+	}
 
 	// The same clock as the Spawn Director: 00:00 through the countdown, frozen while paused
 	if (const AUGM_SUPlayAreaGameMode* GameMode = GetWorld()->GetAuthGameMode<AUGM_SUPlayAreaGameMode>())

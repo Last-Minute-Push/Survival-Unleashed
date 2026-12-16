@@ -18,14 +18,21 @@ void UPlayerMarkerLayout::NativeConstruct()
 void UPlayerMarkerLayout::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
-	AUC_Player* OwningPlayer = Cast<AUC_Player>(GetOwningPlayerPawn());
 
-	if (GetOwningPlayerPawn() && OwningPlayer) {
+	if (Hidden) {
+		AUC_Player* OwningPlayer = Cast<AUC_Player>(GetOwningPlayerPawn());
 
-		if (!OwningPlayer->WasRecentlyRendered(0)) {
-			UpdateMarkerPosition(GetOwningPlayerPawn()->GetActorLocation());
+		if (GetOwningPlayerPawn() && OwningPlayer) {
+
+			if (Hidden) {
+				UpdateMarkerPosition(GetOwningPlayerPawn()->GetActorLocation());
+				PlayerMarker->SetVisibility(ESlateVisibility::Visible);
+			}
 		}
-		
+	}
+	else
+	{
+		PlayerMarker->SetVisibility(ESlateVisibility::Hidden);
 	}
 }
 
@@ -42,7 +49,7 @@ void UPlayerMarkerLayout::UpdateMarkerPosition(FVector location)
 			if (UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(GetOwningPlayer(), location, WidgetPos, false))
 			{
 				
-				WidgetPos.Y = WidgetPos.Y - 50;
+				WidgetPos.Y = WidgetPos.Y;
 				CanvasSlot->SetSize({ 50,50 });
 				CanvasSlot->SetAlignment({ 0.5,0.5 });
 				CanvasSlot->SetPosition(WidgetPos);

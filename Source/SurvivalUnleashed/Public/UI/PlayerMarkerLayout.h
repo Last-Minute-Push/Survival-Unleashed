@@ -20,12 +20,13 @@ class SURVIVALUNLEASHED_API UPlayerMarkerLayout : public UUserWidget
 
 protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UCanvasPanel* PlayerMarkerCanvas;
-
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UImage* PlayerMarker;
-
 	UPROPERTY(EditDefaultsOnly) double WidgetAmountOffset;
 
-public:
 	void UpdateMarkerPosition(FVector location);
+
+public:
+	
+	bool Hidden = false;
 	
 };

@@ -3,6 +3,7 @@
 
 #include "Actor/UC_Player.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Framework/SUCollision.h"
 #include "Camera/CameraComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -306,24 +307,16 @@ void AUC_Player::LineDrawtoPlayer()
 	FVector End = this->GetActorLocation();
 	End.Z += 40;
 
-
-	UKismetSystemLibrary::LineTraceSingle(Camera, Start, End, ETraceTypeQuery::TraceTypeQuery1,
-		false, ActorsToIgnore, EDrawDebugTrace::Persistent, Result, true);
-
+	GetWorld()->LineTraceSingleByChannel(Result, Start, End, ECollisionChannel::ECC_Visibility);
 	
-	
-	//FCollisionQueryParams Params;
-	//
-	//ActorLineTraceSingle(Result, Start, Start + End, ECollisionChannel::ECC_Visibility, Params);
-	//	//ActorTraceComponent(Result, Start, Start + End, Params);
-
-	if (Result.GetActor() == this)
+	if (Result.bBlockingHit == false)
 	{
-		UE_LOG(LogPlayer, Warning, TEXT("Player has been detected"));
+		PlayerHUD->playerhidden = false;
 	}
 	else
 	{
-		UE_LOG(LogPlayer, Error, TEXT("Player is Hidden"));
+		PlayerHUD->playerhidden = true;
+		UE_LOG(LogPlayer, Log, TEXT("Player is Hidden"));
 	}
 
 }

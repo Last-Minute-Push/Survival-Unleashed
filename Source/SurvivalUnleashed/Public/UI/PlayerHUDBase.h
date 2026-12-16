@@ -26,6 +26,9 @@ protected:
 
 	void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
+	//---PLAYER MARKER---
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UPlayerMarkerLayout* MarkerLayout;
+
 	//---PLAYER HEALTH---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* HealthBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* HealthCounter;
@@ -124,5 +127,6 @@ public:
 	float Timer;
 	bool Starting = true;
 	bool isPaused;
+	bool playerhidden;
 	FText GetCurrentTimer();
 };
