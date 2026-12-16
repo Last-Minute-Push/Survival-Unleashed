@@ -25,6 +25,8 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* LeaderboardButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* CreditsButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* QuitButton;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* PersonalBest_TextBlock;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* UpgradePoints_TextBlock;
 	UPROPERTY() TObjectPtr<class UOptionsMenuBase> OptionHud;
 	UPROPERTY() TObjectPtr<class UPermaUpgradeMenu> UpgradeHud;
 	UPROPERTY() TObjectPtr<class UCredits> CreditsHud;
@@ -35,6 +37,11 @@ protected:
 	UPROPERTY() TObjectPtr<class UQuitConfirmation> QuitHud;
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	
+	void RefreshPersonalBest();
+	void RefreshUpgradePoints(int32 Points);
 
 	UFUNCTION()
 	void PlayButtonPressed();

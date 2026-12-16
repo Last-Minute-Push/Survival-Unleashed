@@ -32,6 +32,12 @@ public:
 	int32 GetCountdownRemaining() const { return CountdownRemaining; } // for widgets created mid-countdown
 	float GetRunTime() const; // 0 until the countdown ends; pauses with the game
 	void SkipRunTime(float Seconds) { if (bRunStarted) { RunStartTime -= Seconds; } }
+
+	// For the pause menu's run info
+	int32 GetRunKills() const { return RunKills; }
+	int32 GetRunBossKills() const { return RunBossKills; }
+	int32 GetRunEliteKills() const { return RunEliteKills; }
+
 protected:
 	AUGM_SUPlayAreaGameMode();
 	virtual void BeginPlay() override;
