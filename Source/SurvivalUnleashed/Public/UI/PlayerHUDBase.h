@@ -29,6 +29,8 @@ protected:
 	//---PLAYER HEALTH---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* HealthBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* HealthCounter;
+	UPROPERTY(EditDefaultsOnly, Category = "Bar Colors") FLinearColor HealthBarBeginColor;
+	UPROPERTY(EditDefaultsOnly, Category = "Bar Colors") FLinearColor HealthBarEndColor;
 	//---BOSS HUD---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* BossHealthBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossHealthCounter;
@@ -50,6 +52,8 @@ protected:
 	//---EXP---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* EXPBar;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* EXPGainCounter;
+	UPROPERTY(EditDefaultsOnly, Category = "Bar Colors") FLinearColor EXPBarBeginColor;
+	UPROPERTY(EditDefaultsOnly, Category = "Bar Colors") FLinearColor EXPBarEndColor;
 	//---TIMER---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* TimerText;
 	//---LEVEL---
