@@ -17,6 +17,7 @@ class SURVIVALUNLEASHED_API UDamageNumbersUI : public UHUDBase
 public:
 	// Shows Damage as a whole number. Position, rise, and fade are handled by UDamageNumberLayer.
 	void SetDamage(float Damage);
+	void SetNumberSizeandColor(float size, FSlateColor Color);
 	
 protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
