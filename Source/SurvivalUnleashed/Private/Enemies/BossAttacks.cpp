@@ -466,6 +466,11 @@ void UBossPounce::Land()
 	SetCooldown(Interval); // the interval counts from the landing
 	SetPose(-1.f);
 
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetLibrary()->SFX_JaguarThud, FAudioLocationInfo(Boss->GetCapsule()));
+	}
+
 	APawn* Player = GetPlayer();
 	if (!Player)
 	{
