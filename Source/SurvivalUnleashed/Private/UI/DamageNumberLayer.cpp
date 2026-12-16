@@ -1,5 +1,7 @@
 #include "UI/DamageNumberLayer.h"
 #include "UI/DamageNumbersUI.h"
+#include "Weapons/BaseWeapon.h"
+#include "Weapons/WeaponData.h"
 #include "Enemies/SpawnDirector.h"
 #include "Enemies/EnemyBase.h"
 #include "Components/CanvasPanel.h"
@@ -64,12 +66,33 @@ void UDamageNumberLayer::HandleEnemyHit(AEnemyBase* Enemy, float Damage, AActor*
 		UCanvasPanelSlot* CanvasSlot = NumberCanvas->AddChildToCanvas(Entry.Widget);
 		CanvasSlot->SetAutoSize(true);
 		CanvasSlot->SetAlignment(FVector2D(0.5f, 1.f)); // centered, sitting on the point
+
+		
 	}
 
 	// Copy the location now: a killing hit releases the enemy to the pool right after this
 	const FVector2D Offset = FMath::RandPointInCircle(Jitter);
 	Entry.WorldLocation = Enemy->GetActorLocation() + FVector(Offset.X, Offset.Y, HeightAboveEnemy);
 	Entry.Age = 0.f;
+
+
+	//This Check the base damage for the damage cause. If the Damage that is actually applied doubled or more, it will be bigger.
+	if (ABaseWeapon* Weapon = Cast<ABaseWeapon>(DamageCauser))
+	{
+		if (FMath::Max(1, FMath::RoundToInt(Damage)) >= ((Weapon->GetWeaponData()->Damage * 2)))
+		{
+			Entry.Widget->SetNumberSizeandColor(NumberSize*2, BigDamageColor);
+			UE_LOG(LogDamageNumbersLayout, Error, TEXT("Critical Hit has been applied"))
+		}
+		else
+		{
+			Entry.Widget->SetNumberSizeandColor(NumberSize, OriginalColor);
+		}
+	}
+	else
+	{
+		Entry.Widget->SetNumberSizeandColor(NumberSize, OriginalColor);
+	}
 
 	Entry.Widget->SetDamage(Damage);
 	Entry.Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
