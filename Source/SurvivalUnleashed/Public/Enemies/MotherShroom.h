@@ -7,6 +7,9 @@
 #include "MotherShroom.generated.h"
 
 class AMotherShroom;
+class UNiagaraSystem;
+class USoundBase;
+class USoundConcurrency;
 
 // Native hook for VFX and sounds, once per heal pulse (bind with AddUObject). Healed: how many enemies gained health.
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnHealPulse, AMotherShroom* /*Shroom*/, int32 /*Healed*/);
@@ -76,6 +79,21 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Mother Shroom|Heal Aura", meta = (ClampMin = "0.01"))
 	float PulseFadeTime = 0.6f;
 
+	// ---- Heal pulse feedback, played from OnHealPulse
+	
+	// NS_ShroomHealPulse. Receives User.Radius = HealRadius, so the ring always matches the aura.
+	UPROPERTY(EditDefaultsOnly, Category = "Mother Shroom|Heal Aura|Feedback")
+	TObjectPtr<UNiagaraSystem> HealPulseVFX;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Mother Shroom|Heal Aura|Feedback")
+	TObjectPtr<USoundBase> HealPulseSound;
+	
+	// Stops several shrooms pulsing together from stacking into one loud chime
+	UPROPERTY(EditDefaultsOnly, Category = "Mother Shroom|Heal Aura|Feedback")
+	TObjectPtr<USoundConcurrency> HealPulseConcurrency;
+	
+	virtual void BeginPlay() override;
+
 private:
 	float HealCooldown = 0.f;
 	float PulseGlow = 0.f;
@@ -85,6 +103,7 @@ private:
 
 	void HealPulse();
 	void SetPulseGlow(float Value);
+	void PlayPulseFeedback(AMotherShroom* Shroom, int32 Healed);
 
 	// Where she'd like to stand while in range: just behind the nearest group, as seen from the player. False if alone.
 	bool FindSpotBehindGroup(const FVector& PlayerLocation, FVector& OutSpot) const;
