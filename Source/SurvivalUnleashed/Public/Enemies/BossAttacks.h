@@ -219,6 +219,11 @@ private:
 	FVector LeapStart = FVector::ZeroVector;
 	FVector LeapEnd = FVector::ZeroVector; // capsule center at the landing spot
 
+	TObjectPtr<USoundBase> SFX_PrePounce, SFX_PostPounce, SFX_Thud;
+	TArray<TObjectPtr<USoundBase>> SFX_Pounce;
+
+	uint64 SoundID_PrePounce, SoundID_PostPounce;
+
 	void StartLeap();
 	void UpdateLeap();
 	void Land();
@@ -228,6 +233,8 @@ private:
 
 	// Shortens a leap that would pass through something taller than LeapClearHeight
 	void ClipLeapToObstacles(const FVector& Start, FVector& InOutTarget) const;
+
+	void PostPounceSound();
 };
 
 /**

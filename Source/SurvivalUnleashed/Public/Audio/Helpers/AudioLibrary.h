@@ -53,7 +53,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy") USoundBase* SFX_EnemyHurt;
 
 	// Jaguar Alpha SFX
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPrepounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPrePounce;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<USoundBase*> SFX_JaguarPounce;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPostPounce;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarThud;

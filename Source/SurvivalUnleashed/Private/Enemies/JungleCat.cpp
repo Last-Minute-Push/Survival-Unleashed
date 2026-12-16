@@ -2,6 +2,7 @@
 
 #include "Enemies/JungleCat.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Engine/World.h"
 
 void AJungleCat::OnPoolAcquire_Implementation()
@@ -126,6 +127,12 @@ FVector AJungleCat::GetSlotPoint(const FVector& PlayerLocation) const
 
 void AJungleCat::StartLunge()
 {
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_CatsHiss), FAudioLocationInfo(Mesh.Get()),
+			FMath::RandRange(1.f - YowlPitchVariation, 1.f + YowlPitchVariation));
+	}
+
 	// Locked at the start: at the player's position right now, so stepping aside dodges it
 	FVector Direction = GetActorForwardVector().GetSafeNormal2D();
 	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))

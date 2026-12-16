@@ -10,6 +10,7 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Engine/World.h"
 
 // ================================================================ Ground Slam
@@ -342,11 +343,25 @@ bool UBossPounce::StartAttack()
 		return false;
 	}
 
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->StopOneSound(SoundID_PostPounce);
+		SoundID_PrePounce = I->PlaySound(I->GetLibrary()->SFX_JaguarPrePounce, FAudioLocationInfo(Boss->GetCapsule()));
+	}
+
 	State = EPounceState::Crouch;
 	StateElapsed = 0.f;
 	PlaceTelegraph(LeapEnd - FVector(0.f, 0.f, Boss->GetCapsule()->GetScaledCapsuleHalfHeight()));
 	ShowTelegraph(0.f);
 	return true;
+}
+
+void UBossPounce::PostPounceSound()
+{
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		SoundID_PrePounce = I->PlaySound(I->GetLibrary()->SFX_JaguarPostPounce, FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
+	}
 }
 
 void UBossPounce::UpdateInProgress(float DeltaTime)
@@ -385,6 +400,7 @@ void UBossPounce::UpdateInProgress(float DeltaTime)
 		if (Alpha >= 1.f)
 		{
 			State = EPounceState::Idle;
+			PostPounceSound();
 			SetPose(0.f);
 		}
 		break;
@@ -410,6 +426,12 @@ void UBossPounce::StartLeap()
 	StateElapsed = 0.f;
 	LeapStart = GetBoss()->GetActorLocation();
 	ShowTelegraph(1.f); // the ring stays up, full, until the landing
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->StopOneSound(SoundID_PrePounce);
+		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_JaguarPounce), FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
+	}
 }
 
 void UBossPounce::UpdateLeap()
@@ -559,6 +581,11 @@ bool UBossCallPack::StartAttack()
 			Cat->JoinPack(Angle, LungeTime);
 			Pack.Add(Cat);
 		}
+	}
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_CatsYowl));
 	}
 	return true;
 }
