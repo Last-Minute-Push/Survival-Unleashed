@@ -37,7 +37,7 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 	Icon->SetVisibility(ESlateVisibility::Hidden);
 
 	// Look up what to show for this offer
-	FUpgradeCardInfo WeaponCardInfo, *Info = &HealInfo, *WeaponUpgradeInfo = nullptr;
+	FUpgradeCardInfo WeaponCardInfo, *Info = &NewHealInfo, *WeaponUpgradeInfo = nullptr;
 	if (Offer.Kind == EUpgradeKind::Stat)
 	{
 		Info = StatsInfo.Find(Offer.Stat);
@@ -75,7 +75,7 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 		}
 		else
 		{
-			NameText->SetText(HealInfo.Name);
+			NameText->SetText(NewHealInfo.Name);
 		}
 	}
 	else {
@@ -113,7 +113,7 @@ void UUpgradeCard::SetOffer(const FUpgradeOffer& InOffer)
 	if (Offer.Kind == EUpgradeKind::Heal || Offer.Kind == EUpgradeKind::Points)
 	{
 		if (Offer.Kind == EUpgradeKind::Heal) {
-			DescriptionText->SetText(INVTEXT("Restore 25% of your health back!"));
+			DescriptionText->SetText(NewHealInfo.Description);
 		}
 		else
 		{

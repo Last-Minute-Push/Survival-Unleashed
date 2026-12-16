@@ -54,7 +54,7 @@ protected:
 	TMap<EWeaponCategory, FUpgradeCardInfo> WeaponsInfo;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Upgrade Card")
-	FUpgradeCardInfo HealInfo;
+	FUpgradeCardInfo NewHealInfo;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Upgrade Card")
 	FUpgradeCardInfo PointsInfo;
