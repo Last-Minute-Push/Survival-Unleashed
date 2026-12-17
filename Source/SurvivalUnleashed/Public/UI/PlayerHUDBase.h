@@ -35,6 +35,17 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossNameText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UTextBlock* BossWarningText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UHorizontalBox* BossHUDHolder;
+
+	UPROPERTY(meta = (BindWidgetOptional)) class UCanvasPanel* BossPhaseMarkers;
+	UPROPERTY(EditAnywhere, Category = "Boss HUD", meta = (ClampMin = "1")) float PhaseMarkerWidth = 4.f;
+	UPROPERTY(EditAnywhere, Category = "Boss HUD") FLinearColor PhaseMarkerColor = FLinearColor(FColor(236, 229, 211));
+	UPROPERTY(EditAnywhere, Category = "Boss HUD") FLinearColor PassedPhaseMarkerColor = FLinearColor(FColor(236, 229, 211, 64));
+	UPROPERTY() TArray<TObjectPtr<class UImage>> PhaseMarkerImages;
+	TArray<float> PhaseMarkerThresholds;
+	
+	void BuildPhaseMarkers();
+	void UpdatePhaseMarkers(float HealthFraction);
+	void ClearPhaseMarkers();
 	
 	//---EXP---
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UProgressBar* EXPBar;

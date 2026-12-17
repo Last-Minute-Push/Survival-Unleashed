@@ -4,6 +4,24 @@
 #include "Enemies/BossBase.h"
 #include "Enemies/HordeSubsystem.h"
 #include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
+#include "DrawDebugHelpers.h"
+
+#if !UE_BUILD_SHIPPING
+static TAutoConsoleVariable<bool> CVarShowShroomRadius(
+	TEXT("su.Shroom.ShowRadius"), false,
+	TEXT("Draws the Mother Shroom's real heal radius on each pulse, to check the ring against."));
+#endif
+
+void AMotherShroom::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Pooled: BeginPlay runs once per actor, so this binds once
+	OnHealPulse.AddUObject(this, &AMotherShroom::PlayPulseFeedback);
+}
 
 void AMotherShroom::OnPoolAcquire_Implementation()
 {
@@ -153,4 +171,40 @@ void AMotherShroom::SetPulseGlow(float Value)
 	// Only changes for the PulseFadeTime after each pulse, so sending it every frame then is cheap
 	PulseGlow = Value;
 	SetMaterialData(EnemyMaterialData::AttackPose, Value);
+}
+
+void AMotherShroom::PlayPulseFeedback(AMotherShroom* /*Shroom*/, int32 /*Healed*/)
+{
+	// On the floor under her, slightly raised so the flat ring doesn't z-fight with the ground
+	const FVector Ground = GetActorLocation() - FVector(0.f, 0.f, GetSimpleCollisionHalfHeight() - 2.f);
+
+	if (HealPulseVFX)
+	{
+		// Spawned inactive so the radius is set before the first particle exists.
+		// Not attached: an Elite's bigger scale can't stretch the ring past the real radius.
+		if (UNiagaraComponent* Ring = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, HealPulseVFX, Ground,
+			FRotator::ZeroRotator, FVector::OneVector, true, false, ENCPoolMethod::AutoRelease))
+		{
+			Ring->SetVariableFloat(FName("User.Radius"), HealRadius);
+			Ring->Activate(true);
+		}
+	}
+
+	if (HealPulseSound)
+	{
+		if (IAudioManagerInterface* Audio = Cast<IAudioManagerInterface>(GetGameInstance()))
+		{
+			// A little pitch variety so back-to-back pulses don't sound copy-pasted
+			Audio->PlaySoundOneShot(HealPulseSound, FMath::FRandRange(0.95f, 1.05f), HealPulseConcurrency);
+		}
+	}
+
+#if !UE_BUILD_SHIPPING
+	if (CVarShowShroomRadius.GetValueOnGameThread())
+	{
+		// Flat circle: drawn in the plane of the X and Y axes
+		DrawDebugCircle(GetWorld(), Ground, HealRadius, 64, FColor::Yellow, false, 1.f, 0, 3.f,
+			FVector(1.f, 0.f, 0.f), FVector(0.f, 1.f, 0.f), false);
+	}
+#endif
 }
