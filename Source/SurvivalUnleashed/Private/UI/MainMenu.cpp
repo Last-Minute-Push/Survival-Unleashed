@@ -23,6 +23,14 @@ void UMainMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
+	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
+	{
+		if (GI->GetSaveData() == nullptr) {
+			GI->LoadOrCreateSave();
+			UE_LOG(LogMainMenu, Error, TEXT("SaveData was Null!"));
+		}
+	}
+
 	PlayAnimation(OpenFade);
 	
 	if (GetOwningLocalPlayer()->GetPlayerController(GetWorld()))

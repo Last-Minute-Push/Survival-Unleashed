@@ -81,7 +81,7 @@ protected:
 	// Costs, rank cap, focus rule and per-rank bonuses
 	UPROPERTY(EditDefaultsOnly, Category = "Permanent Upgrades") TObjectPtr<UPermanentUpgradeRules> UpgradeRules; //! SET IN EDITOR (DA_PermanentUpgrades)
 
-	void LoadOrCreateSave();
+	
 
 	// Inserts a run in order and trims the board to 10. Returns its rank (1-10), or 0 if it didn't make it. Doesn't save.
 	int32 AddToLeaderboard(const FLeaderboardEntry & Entry);
