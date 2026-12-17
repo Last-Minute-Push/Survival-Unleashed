@@ -54,13 +54,17 @@ public:
 
 	// Jaguar Alpha SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPrePounce;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<USoundBase*> SFX_JaguarPounce;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPostPounce;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarThud;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<TObjectPtr<USoundBase>> SFX_JaguarPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<TObjectPtr<USoundBase>> SFX_JaguarThud;
 
 	// Jungle Cat SFX
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<USoundBase*> SFX_CatsYowl;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<USoundBase*> SFX_CatsHiss;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<TObjectPtr<USoundBase>> SFX_CatsYowl;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<TObjectPtr<USoundBase>> SFX_CatsHiss;
+
+	// Gaia's Avatar SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") USoundBase* SFX_GaiaPrePounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") TArray<TObjectPtr<USoundBase>> SFX_GaiaPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") TArray<TObjectPtr<USoundBase>> SFX_GaiaThud;
 
 	// Weapon SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Weapon") USoundBase* SFX_ProjectileShoot;

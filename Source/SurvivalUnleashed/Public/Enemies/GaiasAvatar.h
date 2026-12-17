@@ -44,6 +44,7 @@ class SURVIVALUNLEASHED_API AGaiasAvatar : public ABossBase
 public:
 	AGaiasAvatar();
 
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
 	// Takes nothing during the roar (no damage, flash or number), and checks for a phase change after every hit

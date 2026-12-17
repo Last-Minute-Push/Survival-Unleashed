@@ -345,8 +345,7 @@ bool UBossPounce::StartAttack()
 
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
-		I->StopOneSound(SoundID_PostPounce);
-		SoundID_PrePounce = I->PlaySound(I->GetLibrary()->SFX_JaguarPrePounce, FAudioLocationInfo(Boss->GetCapsule()));
+		SoundID_PrePounce = I->PlaySound(SFX_PrePounce, FAudioLocationInfo(Boss->GetCapsule()));
 	}
 
 	State = EPounceState::Crouch;
@@ -354,14 +353,6 @@ bool UBossPounce::StartAttack()
 	PlaceTelegraph(LeapEnd - FVector(0.f, 0.f, Boss->GetCapsule()->GetScaledCapsuleHalfHeight()));
 	ShowTelegraph(0.f);
 	return true;
-}
-
-void UBossPounce::PostPounceSound()
-{
-	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
-	{
-		SoundID_PrePounce = I->PlaySound(I->GetLibrary()->SFX_JaguarPostPounce, FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
-	}
 }
 
 void UBossPounce::UpdateInProgress(float DeltaTime)
@@ -400,7 +391,6 @@ void UBossPounce::UpdateInProgress(float DeltaTime)
 		if (Alpha >= 1.f)
 		{
 			State = EPounceState::Idle;
-			PostPounceSound();
 			SetPose(0.f);
 		}
 		break;
@@ -430,7 +420,7 @@ void UBossPounce::StartLeap()
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
 		I->StopOneSound(SoundID_PrePounce);
-		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_JaguarPounce), FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
+		I->PlaySound(I->GetRandomSound(SFX_Pounce), FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
 	}
 }
 
@@ -468,7 +458,7 @@ void UBossPounce::Land()
 
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
-		I->PlaySound(I->GetLibrary()->SFX_JaguarThud, FAudioLocationInfo(Boss->GetCapsule()));
+		I->PlaySound(I->GetRandomSound(SFX_Thud), FAudioLocationInfo(Boss->GetCapsule()));
 	}
 
 	APawn* Player = GetPlayer();
@@ -529,6 +519,13 @@ void UBossPounce::ClipLeapToObstacles(const FVector& Start, FVector& InOutTarget
 	const FVector Direction = (InOutTarget - Start).GetSafeNormal2D();
 	const float Clear = FMath::Max(0.f, FVector::Dist2D(Start, Hit.Location) - CapsuleRadius);
 	InOutTarget = Start + Direction * Clear;
+}
+
+void UBossPounce::SetSFX(USoundBase* PrePounce, const TArray<TObjectPtr<USoundBase>>& Pounce, const TArray<TObjectPtr<USoundBase>>& Thud)
+{
+	SFX_PrePounce = PrePounce;
+	SFX_Pounce = Pounce;
+	SFX_Thud = Thud;
 }
 
 // ================================================================ Call the Pack
