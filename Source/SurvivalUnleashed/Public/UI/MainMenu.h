@@ -17,17 +17,35 @@ class SURVIVALUNLEASHED_API UMainMenu : public UHUDBase
 
 protected:
 
+	UPROPERTY() class AUPC_SUMainMenuPlayerController* MainMenuController;
+
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* PlayButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* UpgradeButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* SettingsButton;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* LeaderboardButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* CreditsButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* QuitButton;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* PersonalBest_TextBlock;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* UpgradePoints_TextBlock;
 	UPROPERTY() TObjectPtr<class UOptionsMenuBase> OptionHud;
 	UPROPERTY() TObjectPtr<class UPermaUpgradeMenu> UpgradeHud;
 	UPROPERTY() TObjectPtr<class UCredits> CreditsHud;
+	UPROPERTY() TObjectPtr<class UCharacterSelectMenu> CharacterSelectHud;
+	UPROPERTY() TObjectPtr<class ULoadingScreen> LoadingScreenHud;
+	UPROPERTY() TObjectPtr<class ULeaderboardMenu> LeaderboardScreenHud;
+
+	UPROPERTY() TObjectPtr<class UQuitConfirmation> QuitHud;
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	
+	void RefreshPersonalBest();
+	void RefreshUpgradePoints(int32 Points);
 
+	UFUNCTION()
+	void PlayButtonPressed();
+	void CreateCharacterMenu();
 	UFUNCTION()
 	void SettingsButtonPressed();
 
@@ -40,6 +58,14 @@ protected:
 	UFUNCTION()
 	void CreditsButtonPressed();
 
+	UFUNCTION()
+	void QuitButtonPressed();
+
+	UFUNCTION()
+	void LeaderboardButtonPressed();
+
+	FTimerHandle LoadTimerHandle;
+
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UUserWidget> OptionHUDClass;
@@ -49,7 +75,22 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UUserWidget> CreditsHUDClass;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> QuitHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> CharSelectHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> LoadingScreenClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> LeaderboardScreenClass;
+
 	UFUNCTION()
 	void UnHideMainMenuButtons();
+
+	UFUNCTION()
+	void Testing();
 
 };

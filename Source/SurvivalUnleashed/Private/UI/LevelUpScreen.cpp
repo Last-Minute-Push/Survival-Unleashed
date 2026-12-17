@@ -8,8 +8,8 @@
 #include "Components/HorizontalBox.h"
 #include "Actor/UC_Player.h"
 #include "Utility/PlayerStatsComponent.h"
-#include "Utility/UpgradeOffers.h"
 #include "Components/Image.h"
+#include "Components/TextBlock.h"
 
 ULevelUpScreen::ULevelUpScreen()
 {
@@ -20,8 +20,13 @@ void ULevelUpScreen::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
+	if (MenuTitle)
+	{
+		DefaultTitle = MenuTitle->GetText();
+	}
+
 	for (EWeaponCategory C : TEnumRange<EWeaponCategory>())
-		if (C != EWeaponCategory::EBP_OfferEnd)
+		if (C != EWeaponCategory::E_OfferEnd)
 			WeaponPool.Add(C);
 
 	Cards = { Card1, Card2, Card3, Card4 };
@@ -30,6 +35,17 @@ void ULevelUpScreen::NativeOnInitialized()
 		Cards[i]->CardIndex = i;
 		Cards[i]->OnPicked.BindUObject(this, &ULevelUpScreen::HandleCardPicked);
 	}
+}
+
+void ULevelUpScreen::SetBossChestPick(int32 Pick, int32 Picks)
+{
+	if (!MenuTitle)
+	{
+		return;
+	}
+	MenuTitle->SetText(Pick > 0
+		? FText::Format(NSLOCTEXT("LevelUpScreen", "BossChestTitle", "BOSS CHEST {0}/{1}"), Pick, Picks)
+		: DefaultTitle);
 }
 
 void ULevelUpScreen::SetFourUpgrades()
@@ -42,9 +58,13 @@ void ULevelUpScreen::SetFourUpgrades()
 	FBuildSnapshot Build;
 	Build.StatLevels = CurrentStatsComp->GetStatRanks();
 	Build.WeaponPool = WeaponPool;
+	// TODO: Build.bGuaranteeEvolution = CurrentStatsComp->GetBossChestPick() == 1;
 	OnSetOwnedWeapons.Broadcast(Build.OwnedWeapons);
 
-	const TArray<FUpgradeOffer> Offers = UpgradeOffers::Generate(Build, Cards.Num());
+	int32 MaxSlots = Player->GetInventoryMaxSlots();
+	UWeaponSubsystem* WeaponSubsystem = Player->GetWeaponSubsystem();
+
+	const TArray<FUpgradeOffer> Offers = UpgradeOffers::Generate(Build, Cards.Num(), MaxSlots, WeaponSubsystem);
 	for (int32 i = 0; i < Cards.Num(); ++i) {
 		Cards[i]->SetOffer(Offers[i]);
 
@@ -95,8 +115,12 @@ void ULevelUpScreen::EnableLevelUpScreen()
 
 void ULevelUpScreen::EnabledFocusScreen()
 {
-	if (CurrentStatsComp) 
+	if (CurrentStatsComp)
 	{
+		UpgradeIntelligence->CodeButtonClick.Clear();
+		UpgradeBarbaric->CodeButtonClick.Clear();
+		UpgradeModern->CodeButtonClick.Clear();
+
 		UpgradeIntelligence->CodeButtonClick.AddDynamic(CurrentStatsComp, &UPlayerStatsComponent::LevelUpIntelligence);
 		UpgradeBarbaric->CodeButtonClick.AddDynamic(CurrentStatsComp, &UPlayerStatsComponent::LevelUpBarbaric);
 		UpgradeModern->CodeButtonClick.AddDynamic(CurrentStatsComp, &UPlayerStatsComponent::LevelUpModern);

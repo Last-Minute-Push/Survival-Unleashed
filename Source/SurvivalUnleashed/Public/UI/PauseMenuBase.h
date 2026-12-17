@@ -18,9 +18,13 @@ class SURVIVALUNLEASHED_API UPauseMenuBase : public UHUDBase
 {
 	GENERATED_BODY()
 
-	
+	UPauseMenuBase();
 protected: 
+
+	UPROPERTY() class AUC_Player* PlayerPawn;
+
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* ContinueButton;
@@ -28,20 +32,31 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* QuitButton;
 	UPROPERTY(BlueprintReadOnly, Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* BlurEffect;
 
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* RunInfoLabels_TextBlock;
+	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* RunInfoValues_TextBlock;
+	void RefreshRunInfo();
+
 	UFUNCTION()
 	void ResumeGame();
 
 	UFUNCTION()
 	void OptionsButtonPressed();
 
+	UFUNCTION()
+	void MenuButtonPressed();
+
 	UPROPERTY()
 	UOptionsMenuBase* OptionHud;
 
+	UPROPERTY() TObjectPtr<class UMenuConfirmation> MenuHud;
+
 public:
-	UPauseMenuBase();
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
 	TSubclassOf<UUserWidget> OptionHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> MenuHUDClass;
 
 	UFUNCTION()
 	void UnHidePauseButtons();

@@ -7,6 +7,8 @@
 #include "Enemies/HordeSubsystem.h"
 #include "BaseBowToGun.generated.h"
 
+class UHordeSubsystem;
+
 /**
  * 
  */
@@ -15,11 +17,13 @@ class SURVIVALUNLEASHED_API ABaseBowToGun : public ABaseWeapon
 {
 	GENERATED_BODY()
 
+	FName ProjectileHitFunction;
+
 	void StartAim(); // Begins aiming
 	void StopAim();  // Stops aiming and fires the projectile
-
-	UFUNCTION() inline void ApplyProjectileDamage(AProjectileBase* Projectile, AActor* Target) { ApplyDamage((AActor*)Projectile, Target); }
 	inline void HideProjectile(bool bHide) { DisplayProjectile->AddLocalOffset(FVector(0.f, 0.f, bHide ? ProjectileDisappearingHeight : -ProjectileDisappearingHeight)); }
+
+	UFUNCTION(Category = "Attack") void StormRifle(AActor* Source, AActor* Target);
 
 public:
 	ABaseBowToGun();
@@ -30,8 +34,7 @@ public:
 
 	virtual void StartWeapon() override;
 	virtual void StopWeapon() override;
-	UFUNCTION(BlueprintCallable, Category = "Aiming") static bool FaceNearestEnemy(USceneComponent* ToRotate, UHordeSubsystem* Horde, AActor* WeaponParent, 
-		                                                                           float ProjectileReach, bool bFlipRotation = false, bool bForce = true);
+	virtual bool CanAim() const override { return true; }
 
 protected:
 	float Radius;    // Data->DistanceFromPlayer
@@ -42,10 +45,15 @@ protected:
 	float Knockback; // Data->Knockback
 	float Speed;     // Data->AttackSpeed
 	float Pierce;    // Data->Pierce
+	int32 EvolutionLevel;
+	//TObjectPtr<UCurveLinearColor> NiBoltColor;
+	//FLinearColor NiImpactColor;
+	//FLinearColor NiSparkColor;
+	//FLinearColor NiLingeringColor;
 	FTimerHandle TFireCooldown, TAimDelay;
-
-	UPROPERTY(Transient) TObjectPtr<UHordeSubsystem> Horde;
-	UPROPERTY(VisibleAnywhere, Category = "Properties|ArrowMesh")  TObjectPtr<USkeletalMeshComponent> DisplayProjectile; // Mesh for the display arrow that appears before spawning the real moving projectile arrow
-	UPROPERTY(EditDefaultsOnly, Category = "Properties|ArrowMesh") float ProjectileDisappearingHeight;                   // Height the arrow mesh will travel to "disappear"
-	
+	UHordeSubsystem* Horde;
+	UPROPERTY(VisibleAnywhere, Category = "Properties|ProjectileMesh")  TObjectPtr<USkeletalMeshComponent> DisplayProjectile; // Mesh for the display arrow that appears before spawning the real moving projectile arrow
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|ProjectileMesh") float ProjectileDisappearingHeight;                   // Height the arrow mesh will travel to "disappear"
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|StormRifle") float DamageChainRange;                                   // How far the enemyes should be to trigger the damage chain
+	UPROPERTY(EditDefaultsOnly, Category = "Properties|StormRifle") int32 DamageChainCountMax;                                // Max number of enemies that can be affected by the chain
 };
