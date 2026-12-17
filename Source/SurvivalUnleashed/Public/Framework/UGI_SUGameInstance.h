@@ -49,15 +49,17 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = Audio) TSubclassOf<UAudioLibrary> AudioLibraryClass; //! SET IN EDITOR (BP_AudioLibrary)
 
-	UAudioComponent* CreateAudio(USoundBase* Sound, float VolumeMultiplier, float PitchMultiplier,
+	UPROPERTY(Transient) TWeakObjectPtr<UAudioLibrary> AudioLibrary;
+
+	UAudioComponent* CreateAudio(USoundBase* Sound, const FAudioLocationInfo& Info, float VolumeMultiplier, float PitchMultiplier,
 		USoundConcurrency* ConcurrencySettings, bool bPersistAcrossLevels);
+
+	void ApplyMusicVolume();
+	void ApplySoundVolume();
 
 	// - Debug Overlay Database -
 	UPROPERTY(EditDefaultsOnly, Category = "Debug") TObjectPtr<UDebugOverlayDatabase> OverlayDatabase;
 
-	// - Audio -
-	void ApplyMusicVolume();
-	void ApplySoundVolume();
 
 
 	// - Weapon Database -
@@ -280,9 +282,14 @@ public:
 	//----------------------------------------------------------------------//
 	// - General -
 	// The library is read-only data, so the Blueprint's class defaults are used directly
-	virtual UAudioLibrary* GetLibrary() const override
+	virtual const UAudioLibrary* GetLibrary() override
 	{
-		return AudioLibraryClass ? AudioLibraryClass->GetDefaultObject<UAudioLibrary>() : nullptr;
+		return (AudioLibrary.IsValid()) ? AudioLibrary.Get() : (AudioLibrary = (AudioLibraryClass) ? AudioLibraryClass->GetDefaultObject<UAudioLibrary>() : nullptr).Get();
+	}
+
+	virtual USoundBase* GetRandomSound(TArray<USoundBase*> Sounds) const
+	{
+		return (!Sounds.IsEmpty()) ? Sounds[FMath::Rand() % Sounds.Num()] : nullptr;
 	}
 
 	virtual float GetMasterVolume() const;
@@ -315,9 +322,9 @@ public:
 	UFUNCTION() virtual void PlaySoundOneShot(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
 
 	// We play a sound (regardless of audio spam)
-	UFUNCTION() virtual uint64 PlaySound(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
+	UFUNCTION() virtual uint64 PlaySound(USoundBase* Sound, const FAudioLocationInfo& Info = FAudioLocationInfo(), const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
 	// We stop all instances of our sound to hear our sound play only once (handles audio spam)
-	UFUNCTION() virtual uint64 PlaySoundInterrupt(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
+	UFUNCTION() virtual uint64 PlaySoundInterrupt(USoundBase* Sound, const FAudioLocationInfo& Info = FAudioLocationInfo(), const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
 	// We pause or resume all instances of our same sound
 	UFUNCTION() virtual void SetSoundPause(USoundBase const* Sound, const bool bPaused) override;
 	// We pause or resume only a specific sound linked to the AudioComponentID

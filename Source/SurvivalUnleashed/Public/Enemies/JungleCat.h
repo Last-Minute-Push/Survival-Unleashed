@@ -55,6 +55,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Jungle Cat|Pack", meta = (ClampMin = "0"))
 	float LungeDistance = 700.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Jungle Cat|Pack", meta = (ClampMin = "0.1"))
+	float YowlPitchVariation = 0.2f;
+
 private:
 	enum class EPackState : uint8
 	{

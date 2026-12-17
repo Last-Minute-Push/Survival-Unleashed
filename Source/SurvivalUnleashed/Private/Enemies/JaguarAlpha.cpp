@@ -3,6 +3,7 @@
 #include "Enemies/JaguarAlpha.h"
 #include "Enemies/BossAttacks.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
 
 AJaguarAlpha::AJaguarAlpha()
 {
@@ -14,6 +15,12 @@ AJaguarAlpha::AJaguarAlpha()
 void AJaguarAlpha::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		const UAudioLibrary* Library = I->GetLibrary();
+		Pounce->SetSFX(Library->SFX_JaguarPrePounce, Library->SFX_JaguarPounce, Library->SFX_JaguarThud);
+	}
 
 	// Pooled actors run BeginPlay once, so this binds once
 	Pounce->OnBlocked.AddUObject(this, &AJaguarAlpha::HandlePounceBlocked);

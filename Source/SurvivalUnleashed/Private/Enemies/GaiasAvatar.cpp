@@ -5,6 +5,7 @@
 #include "Enemies/BossEventSubsystem.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
 #include "EngineUtils.h"
 
 AGaiasAvatar::AGaiasAvatar()
@@ -31,6 +32,17 @@ AGaiasAvatar::AGaiasAvatar()
 	Swarm->Radius = 250.f;
 	Swarm->Cap = 60;
 	Swarm->Prewarm = 40;
+}
+
+void AGaiasAvatar::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		const UAudioLibrary* Library = I->GetLibrary();
+		Pounce->SetSFX(Library->SFX_GaiaPrePounce, Library->SFX_GaiaPounce, Library->SFX_GaiaThud);
+	}
 }
 
 void AGaiasAvatar::OnFightStarted()
