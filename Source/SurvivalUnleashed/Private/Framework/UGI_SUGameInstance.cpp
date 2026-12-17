@@ -9,6 +9,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "Actor/UC_Player.h"
+#include "Actor/EXP_PickUp.h"
+#include "Core/PermanentUpgradeRules.h"
 
 #ifndef UINT64_MAX
 #define UINT64_MAX 0xffffffffffffffffui64
@@ -75,6 +77,7 @@ void UUGI_SUGameInstance::LoadLevelSafe(const int32 LevelIndex)
 	else UE_LOG(LogGameInstance, Error, TEXT("The level index (%i) is not a valid index in the game instance!"), CurrentLevel);
 }
 
+
 void UUGI_SUGameInstance::ReloadLevel()
 {
 	LoadLevelSafe(CurrentLevel);
@@ -110,6 +113,65 @@ void UUGI_SUGameInstance::QuitTheGame()
 	}
 }
 
+void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPvalue)
+{
+	float closestDistance = INT_MAX;
+	while (!ClosestEXPActor.Get()) {
+		ClosestEXPActor = EXPActors[FMath::RandRange(0, EXPActors.Num() - 1)].Get();
+	}
+	for (int i = 1; i < EXPActors.Num(); i++) {
+		if (PlayerItself) {
+			if (!PlayerItself->AttractedActors.Contains(EXPActors[i])) {
+				if (ClosestEXPActor.IsValid() && EXPActors[i].IsValid()) {
+					if ((closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size())) {
+						ClosestEXPActor = EXPActors[i].Get();
+						closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
+					}
+				}
+			}
+		}
+		else {
+			if (ClosestEXPActor.Get() && EXPActors[i].IsValid()) {
+				if (closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size()) {
+					ClosestEXPActor = EXPActors[i].Get();
+					closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
+				}
+			}
+		}
+	}
+	AEXP_PickUp* EXP = Cast<AEXP_PickUp>(ClosestEXPActor);
+	if (EXP) {
+		EXP->SetExpValue(EXP->EXPValue + EXPvalue);
+	}
+}
+
+void UUGI_SUGameInstance::EnableMerge()
+{
+	if (calledMerge == false) {
+		bool check = false;
+		for (int i = 0; i < EXPActors.Num(); i++) {
+			AEXP_PickUp* EXP = Cast<AEXP_PickUp>(EXPActors[i]);
+			if (EXP) {
+				if (EXP->MergeMode) {
+					check = true;
+				}
+			}
+		}
+		if (check == false) {
+			if (EXPActors.Num() > 1) {
+				if (EXPActors[0].Get()) {
+					AEXP_PickUp* EXP = Cast<AEXP_PickUp>(EXPActors[0]);
+					if (EXP) {
+						EXP->MergetoSelf();
+						EXP->ForceMergeTime();
+						calledMerge = true;
+					}
+				}
+			}
+		}
+	}
+}
+
 //----------------------------------------------------------------------//
 // Save / Run Results
 //----------------------------------------------------------------------//
@@ -139,8 +201,39 @@ void UUGI_SUGameInstance::LoadOrCreateSave()
 			SaveData->SpentPoints = 0;
 		}
 	}
+	// v3 added UnlockedCharacters and LastCharacter: empty is right for an old save (only the Villager)
+	// v4 added Leaderboard: an old save starts with an empty board
+
+	// The last difficulty picked, so the select screen and the next run start on it
+	DifficultyMultiplier = SaveData->LastDifficulty;
+
+	// Mark it current, or the fixups above run again on every load (and would wipe SpentPoints each time)
+	SaveData->SaveVersion = USUSaveGame::LatestVersion;
+	SaveProgress();
 
 	UE_LOG(LogGameInstance, Log, TEXT("Loaded save \"%s\": %d points, best time %.1f s."), *SaveSlotName, SaveData->UpgradePoints, SaveData->BestTime);
+}
+
+float UUGI_SUGameInstance::GetLastDifficulty()
+{
+	return SaveData ? SaveData->LastDifficulty : NormalMulti;
+}
+
+void UUGI_SUGameInstance::SetLastDifficulty(float Difficulty)
+{
+	if (!SaveData || SaveData->LastDifficulty == Difficulty) return;
+	SaveData->LastDifficulty = Difficulty;
+	SaveProgress();
+}
+
+void UUGI_SUGameInstance::SetDifficultyNormal()
+{
+	DifficultyMultiplier = NormalMulti;
+}
+
+void UUGI_SUGameInstance::SetDifficultyHard()
+{
+	DifficultyMultiplier = HardMulti;
 }
 
 void UUGI_SUGameInstance::SaveProgress()
@@ -160,15 +253,61 @@ void UUGI_SUGameInstance::RecordRunResults(const FRunResults& Results)
 	LastRunResults.PreviousBestKills = SaveData->BestKills;
 	LastRunResults.PreviousBestLevel = SaveData->BestLevel;
 	LastRunResults.PreviousBestScore = SaveData->BestScore;
-	LastRunResults.bNewPersonalBest = Results.TimeSurvived > SaveData->BestTime; // first run: BestTime is 0, so always a new best
-	LastRunResults.PointsEarned = Results.CalculatePoints();
+	LastRunResults.bNewPersonalBest = Results.bVictory || Results.TimeSurvived > SaveData->BestTime;
+	LastRunResults.PointsEarned = FMath::FloorToInt(Results.CalculatePoints() * DifficultyMultiplier);
+	LastRunResults.Difficulty = DifficultyMultiplier > NormalMulti ? FName(TEXT("Hard")) : FName(TEXT("Normal"));
 
 	SaveData->UpgradePoints += LastRunResults.PointsEarned;
-	if (LastRunResults.bNewPersonalBest) SaveData->BestTime = Results.TimeSurvived;
+	SaveData->BestTime = FMath::Max(SaveData->BestTime, Results.TimeSurvived);
 	SaveData->BestKills = FMath::Max(SaveData->BestKills, Results.Kills);
 	SaveData->BestLevel = FMath::Max(SaveData->BestLevel, Results.LevelReached);
-	SaveData->BestScore = FMath::Max(SaveData->BestScore, Results.CalculatePoints());
+	SaveData->BestScore = FMath::Max(SaveData->BestScore, static_cast<float>(LastRunResults.PointsEarned));
+	LastRunResults.LeaderboardRank = AddToLeaderboard(MakeLeaderboardEntry(LastRunResults));
 	SaveProgress();
+	NotifyPointsChanged();
+}
+
+//----------------------------------------------------------------------//
+// Leaderboard
+//----------------------------------------------------------------------//
+
+const TArray<FLeaderboardEntry>& UUGI_SUGameInstance::GetLeaderboard() const
+{
+	static const TArray<FLeaderboardEntry> NoRuns;
+	return SaveData ? SaveData->Leaderboard : NoRuns;
+}
+
+FLeaderboardEntry UUGI_SUGameInstance::MakeLeaderboardEntry(const FRunResults& Results) const
+{
+	FLeaderboardEntry Entry;
+	Entry.TimeSurvived = Results.TimeSurvived;
+	Entry.Kills = Results.Kills;
+	Entry.Score = Results.PointsEarned;
+	Entry.LevelReached = Results.LevelReached;
+	Entry.Character = GetLastCharacter(); // set when Play is pressed, and unchanged by Retry
+	Entry.Difficulty = Results.Difficulty;
+	Entry.bVictory = Results.bVictory;
+	Entry.Date = FDateTime::Now();
+	return Entry;
+}
+
+int32 UUGI_SUGameInstance::AddToLeaderboard(const FLeaderboardEntry& Entry)
+{
+	if (!SaveData) return 0;
+
+	TArray<FLeaderboardEntry>& Board = SaveData->Leaderboard;
+
+	// Goes in front of the first run it beats, so it lands behind any run it only ties
+	int32 Index = Board.IndexOfByPredicate([&Entry](const FLeaderboardEntry& Other) { return Entry.IsBetterThan(Other); });
+	if (Index == INDEX_NONE) Index = Board.Num();
+	if (Index >= USUSaveGame::MaxLeaderboardEntries) return 0; // worse than every run on a full board
+
+	Board.Insert(Entry, Index);
+	if (Board.Num() > USUSaveGame::MaxLeaderboardEntries)
+	{
+		Board.SetNum(USUSaveGame::MaxLeaderboardEntries); // drops the run pushed down to 11th
+	}
+	return Index + 1;
 }
 
 //----------------------------------------------------------------------//
@@ -228,6 +367,7 @@ bool UUGI_SUGameInstance::TryBuyRank(FName Stat, int32 Cost, int32 MaxRank)
 	SaveData->UpgradePoints -= Cost;
 	SaveData->SpentPoints += Cost;
 	SaveProgress();
+	NotifyPointsChanged();
 	return true;
 }
 
@@ -261,6 +401,7 @@ void UUGI_SUGameInstance::RefundAllRanks()
 	SaveData->FocusModern = 0;
 
 	SaveProgress();
+	NotifyPointsChanged();
 }
 
 void UUGI_SUGameInstance::UpdatePlayerKeyBinds()
@@ -272,8 +413,8 @@ void UUGI_SUGameInstance::UpdatePlayerKeyBinds()
 }
 void UUGI_SUGameInstance::SaveKeyBinds() {
 	if (SaveData && PlayerMappingContext) {
-		TArray<FEnhancedActionKeyMapping>&AllMappings = const_cast<TArray<FEnhancedActionKeyMapping>&>(PlayerMappingContext->GetMappings());
-		for (int32 i = 0; i < AllMappings.Num();i++) {
+		TArray<FEnhancedActionKeyMapping>& AllMappings = const_cast<TArray<FEnhancedActionKeyMapping>&>(PlayerMappingContext->GetMappings());
+		for (int32 i = 0; i < AllMappings.Num(); i++) {
 			if (AllMappings[i].Action == MoveAction) {
 				switch (i) {
 				case 0:
@@ -300,7 +441,7 @@ void UUGI_SUGameInstance::SaveKeyBinds() {
 void UUGI_SUGameInstance::LoadKeyBinds() {
 	if (SaveData && PlayerMappingContext) {
 		TArray<FEnhancedActionKeyMapping>& AllMappings = const_cast<TArray<FEnhancedActionKeyMapping>&>(PlayerMappingContext->GetMappings());
-		for (int32 i = 0; i < AllMappings.Num();i++) {
+		for (int32 i = 0; i < AllMappings.Num(); i++) {
 			if (AllMappings[i].Action == MoveAction) {
 				switch (i) {
 				case 0:
@@ -521,7 +662,7 @@ void UUGI_SUGameInstance::ApplyMusicVolume()
 
 void UUGI_SUGameInstance::ApplySoundVolume()
 {
-	for (TObjectPtr<UAudioComponent>&Sound : ActiveSounds)
+	for (TObjectPtr<UAudioComponent>& Sound : ActiveSounds)
 	{
 		if (IsValid(Sound))
 		{
@@ -805,4 +946,188 @@ void UUGI_SUGameInstance::StopAllSound()
 		if (IsValid(Audio)) Audio->Stop();
 	}
 	ActiveSounds.Empty();
+}
+
+void UUGI_SUGameInstance::NotifyPointsChanged()
+{
+	OnUpgradePointsChanged.Broadcast(GetUpgradePoints());
+}
+
+bool UUGI_SUGameInstance::IsCharacterUnlocked(FName CharacterId) const
+{
+	return SaveData && SaveData->UnlockedCharacters.Contains(CharacterId);
+}
+
+bool UUGI_SUGameInstance::TryUnlockCharacter(FName CharacterId, int32 Cost)
+{
+	if (!SaveData || CharacterId.IsNone() || Cost < 0) return false;
+	if (SaveData->UnlockedCharacters.Contains(CharacterId)) return false; // already owned: don't charge twice
+	if (SaveData->UpgradePoints < Cost) return false;
+
+	// Not added to SpentPoints, so Refund All gives back ranks but never re-locks a character
+	SaveData->UpgradePoints -= Cost;
+	SaveData->UnlockedCharacters.Add(CharacterId);
+
+	//for setting the character after buying it initially
+	if (CharacterId == FName("CHR_Fighter")) {
+		PlayerData = FighterData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(FighterData);
+		Data->Unlocked = true;
+	}
+	else if (CharacterId == FName("CHR_Ranger")) {
+		PlayerData = RangerData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(RangerData);
+		Data->Unlocked = true;
+	}
+	else if (CharacterId == FName("CHR_Wizard")) {
+		PlayerData = WizardData;
+		UBalancedPlayerDataAsset* Data = Cast<UBalancedPlayerDataAsset>(WizardData);
+		Data->Unlocked = true;
+	}
+	SaveProgress();
+	NotifyPointsChanged();
+	return true;
+}
+
+FName UUGI_SUGameInstance::GetLastCharacter() const
+{
+	return SaveData ? SaveData->LastCharacter : NAME_None;
+}
+
+void UUGI_SUGameInstance::SetLastCharacter(FName CharacterId)
+{
+	if (!SaveData || SaveData->LastCharacter == CharacterId) return;
+	SaveData->LastCharacter = CharacterId;
+	SaveProgress();
+}
+
+int32 UUGI_SUGameInstance::GetStatRank(EPlayerStats Stat) const
+{
+	return GetPermanentRank(UPermanentUpgradeRules::GetStatKey(Stat));
+}
+
+int32 UUGI_SUGameInstance::GetNextStatRankCost(EPlayerStats Stat) const
+{
+	return UpgradeRules ? UpgradeRules->GetNextRankCost(GetStatRank(Stat)) : -1;
+}
+
+bool UUGI_SUGameInstance::TryBuyStatRank(EPlayerStats Stat)
+{
+	const int32 Cost = GetNextStatRankCost(Stat);
+	if (Cost < 0 || Stat == EPlayerStats::EPS_Count) return false;
+
+	// TryBuyRank still checks the cap and the points, so a 6th rank or an unaffordable one is refused there
+	return TryBuyRank(UPermanentUpgradeRules::GetStatKey(Stat), Cost, UpgradeRules->GetMaxRank());
+}
+
+int32 UUGI_SUGameInstance::GetPermanentFocusPointsEarned() const
+{
+	return UpgradeRules ? GetTotalPermanentRanks() / FMath::Max(1, UpgradeRules->RanksPerFocusPoint) : 0;
+}
+
+bool UUGI_SUGameInstance::TrySpendPermanentFocusPoint(Focus FocusStat)
+{
+	return TrySpendFocusPoint(FocusStat, GetPermanentFocusPointsEarned());
+}
+
+void UUGI_SUGameInstance::SU_GivePoints(int32 Points)
+{
+	if (!SaveData) return;
+	SaveData->UpgradePoints = FMath::Max(0, SaveData->UpgradePoints + Points);
+	SaveProgress();
+	UE_LOG(LogGameInstance, Display, TEXT("Upgrade points: %d"), SaveData->UpgradePoints);
+}
+
+void UUGI_SUGameInstance::SU_BuyRank(const FString& Stat)
+{
+	// "Health" -> EPS_Health
+	const int64 Value = StaticEnum<EPlayerStats>()->GetValueByNameString(FString(TEXT("EPS_")) + Stat);
+	if (Value == INDEX_NONE || Value >= static_cast<int64>(EPlayerStats::EPS_Count))
+	{
+		UE_LOG(LogGameInstance, Warning, TEXT("No stat called \"%s\""), *Stat);
+		return;
+	}
+
+	const EPlayerStats PlayerStat = static_cast<EPlayerStats>(Value);
+	const bool bBought = TryBuyStatRank(PlayerStat);
+	UE_LOG(LogGameInstance, Display, TEXT("%s %s: rank %d, %d points left"),
+		bBought ? TEXT("Bought") : TEXT("Refused"), *Stat, GetStatRank(PlayerStat), GetUpgradePoints());
+}
+
+void UUGI_SUGameInstance::SU_RefundAll()
+{
+	RefundAllRanks();
+	UE_LOG(LogGameInstance, Display, TEXT("Refunded: %d points"), GetUpgradePoints());
+}
+
+void UUGI_SUGameInstance::SU_ShowRanks()
+{
+	for (int32 i = 0; i < static_cast<int32>(EPlayerStats::EPS_Count); ++i)
+	{
+		const EPlayerStats Stat = static_cast<EPlayerStats>(i);
+		if (const int32 Rank = GetStatRank(Stat))
+		{
+			UE_LOG(LogGameInstance, Display, TEXT("%s: %d"), *UPermanentUpgradeRules::GetStatKey(Stat).ToString(), Rank);
+		}
+	}
+	UE_LOG(LogGameInstance, Display, TEXT("%d points, %d ranks, focus %d earned / %d spent"),
+		GetUpgradePoints(), GetTotalPermanentRanks(), GetPermanentFocusPointsEarned(), GetFocusPointsSpent());
+}
+
+void UUGI_SUGameInstance::SU_SpendFocus(const FString& FocusName)
+{
+	Focus FocusStat;
+	if (FocusName.Equals(TEXT("Intelligence"), ESearchCase::IgnoreCase))  FocusStat = Focus::Intelligence;
+	else if (FocusName.Equals(TEXT("Barbaric"), ESearchCase::IgnoreCase)) FocusStat = Focus::Barbaric;
+	else if (FocusName.Equals(TEXT("Modern"), ESearchCase::IgnoreCase))   FocusStat = Focus::Modern;
+	else
+	{
+		UE_LOG(LogGameInstance, Warning, TEXT("No focus stat called \"%s\""), *FocusName);
+		return;
+	}
+
+	const bool bSpent = TrySpendPermanentFocusPoint(FocusStat);
+	UE_LOG(LogGameInstance, Display, TEXT("%s %s: %d spent / %d earned"),
+		bSpent ? TEXT("Spent") : TEXT("Refused"), *FocusName, GetFocusPointsSpent(), GetPermanentFocusPointsEarned());
+}
+
+void UUGI_SUGameInstance::SU_AddRun(float Seconds, int32 Kills)
+{
+	FRunResults Run;
+	Run.TimeSurvived = Seconds;
+	Run.Kills = Kills;
+	Run.PointsEarned = Run.CalculatePoints();
+
+	const int32 Rank = AddToLeaderboard(MakeLeaderboardEntry(Run));
+	SaveProgress();
+	if (Rank > 0) { UE_LOG(LogGameInstance, Display, TEXT("Run %.0f s, %d kills: rank %d"), Seconds, Kills, Rank); }
+	else { UE_LOG(LogGameInstance, Display, TEXT("Run %.0f s, %d kills: didn't make the board"), Seconds, Kills); }
+}
+
+void UUGI_SUGameInstance::SU_ShowLeaderboard()
+{
+	const TArray<FLeaderboardEntry>& Board = GetLeaderboard();
+	if (Board.IsEmpty())
+	{
+		UE_LOG(LogGameInstance, Display, TEXT("Leaderboard is empty"));
+		return;
+	}
+
+	for (int32 i = 0; i < Board.Num(); ++i)
+	{
+		const FLeaderboardEntry& E = Board[i];
+		const int32 Seconds = FMath::FloorToInt(E.TimeSurvived);
+		UE_LOG(LogGameInstance, Display, TEXT("%2d. %02d:%02d%s  %d kills, %d pts, lv %d, %s, %s, %s"),
+			+i + 1, Seconds / 60, Seconds % 60, E.bVictory ? TEXT(" WIN") : TEXT(""),
+			+E.Kills, E.Score, E.LevelReached, *E.Character.ToString(), *E.Difficulty.ToString(),
+			+*E.Date.ToString(TEXT("%Y-%m-%d %H:%M")));
+	}
+}
+
+void UUGI_SUGameInstance::SU_ClearLeaderboard()
+{
+	if (!SaveData) return;
+	SaveData->Leaderboard.Empty();
+	SaveProgress();
+	UE_LOG(LogGameInstance, Display, TEXT("Leaderboard cleared"));
 }

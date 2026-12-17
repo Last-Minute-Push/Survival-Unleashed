@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "Core/LeaderboardEntry.h"
 #include "SUSaveGame.generated.h"
 
 /** Permanent progress. Only UPROPERTY fields are written to disk. */
@@ -11,7 +12,8 @@ class SURVIVALUNLEASHED_API USUSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 LatestVersion = 2;
+	static constexpr int32 LatestVersion = 4;
+	static constexpr int32 MaxLeaderboardEntries = 10;
 
 	UPROPERTY()
 	int32 SaveVersion = LatestVersion;
@@ -36,6 +38,15 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Progress")
 	int32 FocusModern = 0;
 
+	// Characters bought with upgrade points, by ID ("CHR_Wizard"). Free characters (the Villager) aren't listed.
+	// Refund All never touches this: unlocks are permanent.
+	UPROPERTY(BlueprintReadOnly, Category = "Progress")
+	TArray<FName> UnlockedCharacters;
+	
+	// The character picked for the last run, so the select screen opens on it
+	UPROPERTY(BlueprintReadOnly, Category = "Progress")
+	FName LastCharacter = FName("CHR_Villager");
+
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	float BestTime = 0.f;
 
@@ -47,6 +58,12 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Records")
 	float BestScore = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Difficulty")
+	float LastDifficulty = 1.0f;
+	// The best runs on this computer, best first, at most MaxLeaderboardEntries
+	UPROPERTY(BlueprintReadOnly, Category = "Records")
+	TArray<FLeaderboardEntry> Leaderboard;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Settings")
 	float MasterVolume = 1.f;

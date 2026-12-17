@@ -43,5 +43,5 @@ private:
 	// Different per hornet so they don't all weave in sync
 	float NoiseSeed = 0.f;
 
-	mutable TArray<AEnemyBase*> FlockScratch;
+	mutable TArray<const AEnemyBase*> FlockScratch;
 };

@@ -9,20 +9,29 @@
 
 void ALightningStaff::Attack()
 {
+
 	const UStaffData* SD = GetStaffData();
 	if (!SD || !Parent)
 	{
 		return;
 	}
 
-	TArray<AEnemyBase*> Targets;
+	if (GetWeaponUpgrade() >= SD->TornadoLevel)
+	{
+		Super::Attack();
+		return;
+	}
+
+	TArray<const AEnemyBase*> Targets;
 	FindTargets(GetShotCount(), SD->Range, Targets); // nearest first; extra zaps go to the next nearest
 
 	const FVector Origin = GetFireOrigin();
-	for (AEnemyBase* Enemy : Targets)
+	for (const AEnemyBase* Enemy : Targets)
 	{
 		ShowBeam(Origin, Enemy->GetActorLocation());
-		HitEnemy(this, Enemy); // damage + Stun from the data asset
+		// damage + Stun from the data asset
+		// safe to const_cast; never initialized as const
+		HitEnemy(this, const_cast<AEnemyBase*>(Enemy)); 
 	}
 }
 

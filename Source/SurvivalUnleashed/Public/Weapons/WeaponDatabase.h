@@ -17,10 +17,11 @@ enum class EWeaponCategory : uint8
 	EBP_IceStaff       UMETA(DisplayName = "Ice Staff"),
 	EBP_LightningStaff UMETA(DisplayName = "Lightning Staff"),
 	EBP_EarthStaff     UMETA(DisplayName = "Earth Staff"),
-	EBP_OfferEnd       UMETA(Hidden), // Any category below will not be offered by the level up screen.
-	EBP_Gauntlets      UMETA(DisplayName = "Gauntlets")
+	E_OfferEnd         UMETA(Hidden), // Any category below will not be offered by the level up screen.
+	EBP_Gauntlets      UMETA(DisplayName = "Gauntlets"),
+	E_Count            UMETA(Hidden) // Total number of weapons (use E_Count - 1 to exclude E_OfferEnd)
 };
-ENUM_RANGE_BY_COUNT(EWeaponCategory, EWeaponCategory::EBP_OfferEnd);
+ENUM_RANGE_BY_COUNT(EWeaponCategory, EWeaponCategory::E_OfferEnd);
 
 class ABaseWeapon;
 
