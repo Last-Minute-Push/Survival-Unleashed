@@ -9,8 +9,8 @@ AppPublisher=Last Minute Push
 AppPublisherURL=https://last-minute-push.itch.io/survival-unleashed
 WizardStyle=modern
 ;DefaultDirName={autopf}\My Example Program
-DefaultDirName={autopf64}\FullSail\Survival Unleashed
-DefaultGroupName=FullSail
+DefaultDirName={autopf64}\LastMinutePush\Survival Unleashed
+DefaultGroupName=LastMinutePush
 ; Pulls the icon from the installed exe to use in Control Panel listing
 UninstallDisplayIcon={app}\Source\Survival Unleashed.exe
 UninstallFilesDir={app}\.uninstall

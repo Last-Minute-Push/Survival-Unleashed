@@ -129,7 +129,7 @@ void UPlayerStatsComponent::BeginPlay()
 	// Before health is filled, so a Health rank starts the run at full health
 	ApplyPermanentUpgrades();
 	CurrentHealth = GetMaxHealth();
-	
+
 	AActor* MyOwner = GetOwner();
 	if (MyOwner) {
 		MyOwner->OnTakeAnyDamage.AddDynamic(this, &UPlayerStatsComponent::HandleTakeAnyDamage);
@@ -206,7 +206,8 @@ void UPlayerStatsComponent::TakeDamage(AActor* DamagedActor, float Damage, const
 	//Just Take Damage and apply anything needed.
 	// Negative damage is a heal, so don't apply defense to it
 	const float Taken = Damage > 0 ? Damage * (1.0f - GetDefensePercent()) : Damage;
-	CurrentHealth = FMath::Clamp(CurrentHealth - Taken, 0.0f, MaxHealth);
+	const float Max = GetMaxHealth();
+	CurrentHealth = FMath::Clamp(CurrentHealth - Taken, 0.0f, Max);
 	if (CurrentHealth > 0) {
 		if (Damage > 0) {
 			if (OnHitAn.IsBound()) {
@@ -214,8 +215,8 @@ void UPlayerStatsComponent::TakeDamage(AActor* DamagedActor, float Damage, const
 			}
 			if (IsValid(DamagedActor)) {
 				if (OnHurt.IsBound() && OnHurt.GetUObject() != nullptr) {
-					OnHurt.Execute(CurrentHealth / MaxHealth);
-					OnHealthUIEffect.Broadcast(CurrentHealth, MaxHealth);
+					OnHurt.Execute(CurrentHealth / Max);
+					OnHealthUIEffect.Broadcast(CurrentHealth, Max);
 					//UE_LOG(Game, Log, TEXT("Lost Health"));
 					//UE_LOG(Game, Log, TEXT("CurrentHealth is: %s"), *FString(UTF8_TO_TCHAR(std::to_string(CurrentHealth).c_str())));
 					OnHurtEffect.Execute();
@@ -225,11 +226,17 @@ void UPlayerStatsComponent::TakeDamage(AActor* DamagedActor, float Damage, const
 		else {
 			if (IsValid(DamagedActor)) {
 				if (OnHeal.IsBound() && OnHeal.GetUObject() != nullptr) {
-					OnHeal.Execute(CurrentHealth / MaxHealth);
-					OnHealthUIEffect.Broadcast(CurrentHealth, MaxHealth);
+					OnHeal.Execute(CurrentHealth / Max);
+					OnHealthUIEffect.Broadcast(CurrentHealth, Max);
 					//UE_LOG(Game, Log, TEXT("Lost Health"));
 					//UE_LOG(Game, Log, TEXT("CurrentHealth is: %s"), *FString(UTF8_TO_TCHAR(std::to_string(CurrentHealth).c_str())));
-					OnHealEffect.Execute();
+					// Passive regen heals every couple of seconds with the player as its own causer:
+										// update the bar quietly instead of flashing green and playing the pickup sound each time
+					const bool bPassiveRegen = DamageCauser == GetOwner();
+					if (!bPassiveRegen)
+					{
+						OnHealEffect.ExecuteIfBound();
+					}
 				}
 			}
 		}
@@ -355,8 +362,8 @@ void UPlayerStatsComponent::LevelUpMaxHealth()
 	SetMaxHealth(MaxHealth + 10.0f);
 	SetCurrentHealth(CurrentHealth + 10.0f);
 	if (OnHeal.IsBound() && OnHeal.GetUObject() != nullptr) {
-		OnHeal.Execute(CurrentHealth / MaxHealth);
-		OnHealthUIEffect.Broadcast(CurrentHealth, MaxHealth);
+		OnHeal.Execute(CurrentHealth / GetMaxHealth());
+		OnHealthUIEffect.Broadcast(CurrentHealth, GetMaxHealth());
 		//UE_LOG(Game, Log, TEXT("Lost Health"));
 		//UE_LOG(Game, Log, TEXT("CurrentHealth is: %s"), *FString(UTF8_TO_TCHAR(std::to_string(CurrentHealth).c_str())));
 	}
@@ -366,8 +373,8 @@ void UPlayerStatsComponent::LevelUpMaxHealthMinor()
 	SetMaxHealth(MaxHealth + 5.0f);
 	SetCurrentHealth(CurrentHealth + 5.0f);
 	if (OnHeal.IsBound() && OnHeal.GetUObject() != nullptr) {
-		OnHeal.Execute(CurrentHealth / MaxHealth);
-		OnHealthUIEffect.Broadcast(CurrentHealth, MaxHealth);
+		OnHeal.Execute(CurrentHealth / GetMaxHealth());
+		OnHealthUIEffect.Broadcast(CurrentHealth, GetMaxHealth());
 		//UE_LOG(Game, Log, TEXT("Lost Health"));
 		//UE_LOG(Game, Log, TEXT("CurrentHealth is: %s"), *FString(UTF8_TO_TCHAR(std::to_string(CurrentHealth).c_str())));
 	}
@@ -703,6 +710,8 @@ void UPlayerStatsComponent::LevelUpIntelligence()
 	if (OPFUE.IsBound()) {
 		OPFUE.Broadcast();
 	}
+	if(OnHealthUIEffect.IsBound())
+		OnHealthUIEffect.Broadcast(CurrentHealth, GetMaxHealth());
 }
 
 float UPlayerStatsComponent::GetBarbaric()
@@ -741,7 +750,7 @@ float UPlayerStatsComponent::GetModern()
 }
 
 float UPlayerStatsComponent::GetModernPercent()
-{	
+{
 	if (ModernPassive) {
 		return (Modern * 0.1f);
 	}
@@ -763,6 +772,8 @@ void UPlayerStatsComponent::LevelUpModern()
 	if (OPFUE.IsBound()) {
 		OPFUE.Broadcast();
 	}
+	if (OnHealthUIEffect.IsBound())
+		OnHealthUIEffect.Broadcast(CurrentHealth, GetMaxHealth());
 }
 
 void UPlayerStatsComponent::ApplyPermanentUpgrades()

@@ -186,7 +186,7 @@ void AUC_Player::BeginPlay()
 void AUC_Player::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	
+
 	EXPPitchTimer += DeltaTime;
 
 	for (int32 i = 0; i < AttractedActors.Num(); i++) {
@@ -197,18 +197,22 @@ void AUC_Player::Tick(float DeltaTime)
 			Actor->AddActorLocalOffset(Offset, false);
 		}
 	}
-	
+
 	// Opens the first waiting menu; the rest open one after another as each menu closes
 	GetPlayerStatsComp()->OpenNextLevelUp();
 
 	if (GetPlayerStatsComp()->GetRegen() > 0) {
 		RegenTimer += DeltaTime;
 		if (RegenTimer >= GetPlayerStatsComp()->GetRegen()) {
-			if (GetPlayerStatsComp()->GetHealAmount() > 0) {
-				UGameplayStatics::ApplyDamage(this, -2 * GetPlayerStatsComp()->GetHealAmount(), nullptr, this, nullptr);
-			}
-			else {
-				UGameplayStatics::ApplyDamage(this, -2, nullptr, this, nullptr);
+			// Nothing to heal at full health. The causer stays `this`: that's how the stats component knows it's regen.
+			if (GetPlayerStatsComp()->GetCurrentHealth() < GetPlayerStatsComp()->GetMaxHealth()) {
+				if (GetPlayerStatsComp()->GetHealAmount() > 0) {
+					UGameplayStatics::ApplyDamage(this, -2 * GetPlayerStatsComp()->GetHealAmount(), nullptr, this, nullptr);
+
+				}
+				else {
+					UGameplayStatics::ApplyDamage(this, -2, nullptr, this, nullptr);
+				}
 			}
 			RegenTimer = 0;
 		}
@@ -241,7 +245,7 @@ void AUC_Player::Tick(float DeltaTime)
 	}
 	if (Magnet == true) {
 		MagnetTimer += DeltaTime;
-		if (MagnetTimer >1.0f) {
+		if (MagnetTimer > 1.0f) {
 			UpdatePickUpRadius(GetPlayerStatsComp()->GetPickupRange());
 			MagnetTimer = 0;
 			Magnet = false;
@@ -258,7 +262,7 @@ void AUC_Player::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		EnhancedInputComponent->BindAction(Moves, ETriggerEvent::Triggered, this, &AUC_Player::Move);
 		EnhancedInputComponent->BindAction(Dashes, ETriggerEvent::Started, this, &AUC_Player::Dash);
 		EnhancedInputComponent->BindAction(Paused, ETriggerEvent::Started, this, &AUC_Player::PlayerPause);
-		
+
 		// - Debug Overlay -
 #if UE_WITH_CHEAT_MANAGER
 		EnhancedInputComponent->BindAction(OverlayNext, ETriggerEvent::Started, this, &AUC_Player::NextOverlay);
@@ -507,7 +511,7 @@ void AUC_Player::HandlePickUpOverlap(UPrimitiveComponent* OverlapComponent, AAct
 		AHealth_PickUp* Health_PickUp = Cast<AHealth_PickUp>(OtherActor);
 		AMagnet_PickUp* Magnet_PickUp = Cast<AMagnet_PickUp>(OtherActor);
 
-		
+
 		if (EXP_PickUp || Health_PickUp || Magnet_PickUp) {
 			AttractedActors.Add(OtherActor);
 		}
@@ -561,7 +565,7 @@ void AUC_Player::PassiveEnable(EPassives ThePassive)
 void AUC_Player::UpdateKeyBinds()
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
-	ULocalPlayer * LocalPlayer = PC ? PC->GetLocalPlayer() : nullptr;
+	ULocalPlayer* LocalPlayer = PC ? PC->GetLocalPlayer() : nullptr;
 	if (!LocalPlayer) return;
 	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
 	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());

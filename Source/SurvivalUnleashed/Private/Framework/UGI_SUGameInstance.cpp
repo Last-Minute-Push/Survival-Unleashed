@@ -113,36 +113,37 @@ void UUGI_SUGameInstance::QuitTheGame()
 	}
 }
 
-void UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPvalue)
+bool UUGI_SUGameInstance::AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPvalue)
 {
-	float closestDistance = INT_MAX;
-	while (!ClosestEXPActor.Get()) {
-		ClosestEXPActor = EXPActors[FMath::RandRange(0, EXPActors.Num() - 1)].Get();
-	}
-	for (int i = 1; i < EXPActors.Num(); i++) {
-		if (PlayerItself) {
-			if (!PlayerItself->AttractedActors.Contains(EXPActors[i])) {
-				if (ClosestEXPActor.IsValid() && EXPActors[i].IsValid()) {
-					if ((closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size())) {
-						ClosestEXPActor = EXPActors[i].Get();
-						closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
-					}
-				}
-			}
+	EXPActors.RemoveAll([](const TWeakObjectPtr<AActor>& Gem) { return !Gem.IsValid(); });
+
+	AEXP_PickUp* Nearest = nullptr;
+	float NearestDistSq = TNumericLimits<float>::Max();
+	for (const TWeakObjectPtr<AActor>& Weak : EXPActors)
+	{
+		AEXP_PickUp* Gem = Cast<AEXP_PickUp>(Weak.Get());
+
+		// Skip gems sitting in the pool and gems already flying to the player
+		if (!Gem || Gem->IsHidden() || (PlayerItself && PlayerItself->AttractedActors.Contains(Weak)))
+		{
+			continue;
 		}
-		else {
-			if (ClosestEXPActor.Get() && EXPActors[i].IsValid()) {
-				if (closestDistance > (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size()) {
-					ClosestEXPActor = EXPActors[i].Get();
-					closestDistance = (ClosestEXPActor.Get()->GetActorLocation() - EnemyLocation).Size();
-				}
-			}
+
+		const float DistSq = FVector::DistSquared(Gem->GetActorLocation(), EnemyLocation);
+		if (DistSq < NearestDistSq)
+		{
+			NearestDistSq = DistSq;
+			Nearest = Gem;
 		}
 	}
-	AEXP_PickUp* EXP = Cast<AEXP_PickUp>(ClosestEXPActor);
-	if (EXP) {
-		EXP->SetExpValue(EXP->EXPValue + EXPvalue);
+
+	if (!Nearest)
+	{
+		return false;
 	}
+	Nearest->SetExpValue(Nearest->GetEXPValue() + EXPvalue);
+	ClosestEXPActor = Nearest;
+	return true;
 }
 
 void UUGI_SUGameInstance::EnableMerge()

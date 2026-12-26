@@ -505,11 +505,14 @@ void AEnemyBase::DropLoot()
 	const FTransform DropTransform(FRotator::ZeroRotator, GetLootLocation());
 	//if reached EXP amount limit add exp value directly to nearest gem, no spawnin!
 	UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
-	if (GI->EXPActors.Num() >= GI->EXPLimit) {
-		GI->AddEXPtoNearestOne(this->GetActorLocation(), Experience);
+	// At the gem limit, add to the nearest gem instead of dropping a new one. With no gem to add to, drop one anyway.
+	if (GI && GI->EXPActors.Num() >= GI->EXPLimit && GI->AddEXPtoNearestOne(GetActorLocation(), Experience))
+	{
+		return;
+	}
 
-	}// The gem ignores pickups until it has a value, so setting it after Acquire is safe
-	else if (AEXP_PickUp* Gem = Pool->AcquireAs<AEXP_PickUp>(ExperiencePickupClass, DropTransform))
+	// The gem ignores pickups until it has a value, so setting it after Acquire is safe
+	if (AEXP_PickUp* Gem = Pool->AcquireAs<AEXP_PickUp>(ExperiencePickupClass, DropTransform))
 	{
 		Gem->SetExpValue(Experience);
 	}

@@ -131,7 +131,8 @@ public:
 	TWeakObjectPtr<AActor> ClosestEXPActor;
 	UPROPERTY(EditDefaultsOnly)
 	float EXPLimit = 300;
-	void AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPvalue);
+	// Adds the XP to the nearest gem on the field. False if there's no gem to add it to, so the caller drops one instead.
+	bool AddEXPtoNearestOne(FVector EnemyLocation, int32 EXPvalue);
 	void EnableMerge();
 
 	bool calledMerge = false;

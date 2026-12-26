@@ -42,7 +42,7 @@ void AEXP_PickUp::SetExpValue(int Amount)
 	//Added a component check so the EXP pick up only happens on contacting the player's capsule
 	//however this section lacks that part so I added getting the Uprimitive needed for the new CanPickUp Check
 	//it pairs the actor and component before doing the check.
-	for (AActor* Actor:  Overlapping)
+	for (AActor* Actor : Overlapping)
 	{
 		for (UPrimitiveComponent* Comp : OverlappingComp) {
 			AActor* CompActor = Comp->GetOwner();
@@ -82,7 +82,7 @@ void AEXP_PickUp::OnPoolAcquire_Implementation()
 	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 	if (GI) {
 		if (this) {
-			GI->EXPActors.Add(this);
+			GI->EXPActors.AddUnique(this);
 			MergeTime();
 		}
 	}
@@ -90,7 +90,10 @@ void AEXP_PickUp::OnPoolAcquire_Implementation()
 
 void AEXP_PickUp::OnPoolRelease_Implementation()
 {
-
+	if (GI)
+	{
+		GI->EXPActors.Remove(this);
+	}
 	SavedPlayer = nullptr;
 	GI = nullptr;
 }
@@ -99,16 +102,9 @@ void AEXP_PickUp::OnPoolRelease_Implementation()
 void AEXP_PickUp::BeginPlay()
 {
 	Super::BeginPlay();
-	//for testin
+
 	GI = Cast<UUGI_SUGameInstance>(GetGameInstance());
 	RootComponent->SetMobility(EComponentMobility::Movable);
-
-	if (GI) {
-		if (this) {
-			GI->EXPActors.Add(this);
-			MergeTime();
-		}
-	}
 
 }
 
@@ -208,7 +204,7 @@ void AEXP_PickUp::ForceMergeTime()
 void AEXP_PickUp::MergetoSelf()
 {
 	if (GI) {
-		for (int i = 0; i < GI->EXPActors.Num();i++) {
+		for (int i = 0; i < GI->EXPActors.Num(); i++) {
 			if (GI->EXPActors[i] != this && !GI->PlayerItself->AttractedActors.Contains(GI->EXPActors[i])) {
 				AttractedActors.Add(GI->EXPActors[i]);
 			}
@@ -232,13 +228,13 @@ void AEXP_PickUp::EnableEXPTick()
 
 	if (GI) {
 		bool check = false;
-		for (int i = 0; i < GI->EXPActors.Num();i++) {
+		for (int i = 0; i < GI->EXPActors.Num(); i++) {
 			AEXP_PickUp* EXP = Cast<AEXP_PickUp>(GI->EXPActors[i]);
 			if (EXP->MergeMode) {
 				check = true;
 			}
 		}
-		if (check== false) {
+		if (check == false) {
 			SetActorTickEnabled(true);
 			MergeMode = true;
 		}
@@ -282,16 +278,20 @@ void  AEXP_PickUp::Merge(AEXP_PickUp* Mergeinto, AEXP_PickUp* Mergewith) {
 
 void AEXP_PickUp::ForceMerge()
 {
-	for (int32 i = 0; i < AttractedActors.Num(); i++) {
-		AEXP_PickUp* EXP = Cast<AEXP_PickUp>(AttractedActors[i].Get());
-		if (EXP) {
-			AttractedActors.Remove(AttractedActors[i].Get());
+	// Take the whole list first: removing while looping forward skipped every other gem,
+		// and a list that never emptied left MergeMode on, which blocked every later merge.
+	TArray<TWeakObjectPtr<AActor>> ToMerge = MoveTemp(AttractedActors);
+	AttractedActors.Reset();
+
+	for (const TWeakObjectPtr<AActor>& Weak : ToMerge)
+	{
+		if (AEXP_PickUp* EXP = Cast<AEXP_PickUp>(Weak.Get()))
+		{
 			Merge(this, EXP);
 		}
-		if (AttractedActors.IsEmpty()) {
-			MergeMode = false;
-			DisableEXPTick();
-		}
 	}
+
+	MergeMode = false;
+	DisableEXPTick();
 }
 
