@@ -5,6 +5,7 @@
 #include "UI/ButtonBase.h"
 #include "UI/OptionsMenuBase.h"
 #include "UI/PermaUpgradeMenu.h"
+#include "Components/Image.h"
 #include "UI/CharacterSelectMenu.h"
 #include "UI/Credits.h"
 #include "UI/QuitConfirmation.h"
@@ -21,6 +22,16 @@ DEFINE_LOG_CATEGORY_STATIC(LogMainMenu, Log, All);
 void UMainMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+
+	if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
+	{
+		if (GI->GetSaveData() == nullptr) {
+			GI->LoadOrCreateSave();
+			UE_LOG(LogMainMenu, Error, TEXT("SaveData was Null!"));
+		}
+	}
+
+	PlayAnimation(OpenFade);
 	
 	if (GetOwningLocalPlayer()->GetPlayerController(GetWorld()))
 	{
@@ -89,7 +100,7 @@ void UMainMenu::RefreshPersonalBest()
 
 	const int32 Seconds = FMath::FloorToInt(Save->BestTime);
 	const FText Time = FText::FromString(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60));
-	PersonalBest_TextBlock->SetText(FText::Format(INVTEXT("Best time: {0}  ·  Most kills: {1}  ·  Highest level: {2}"),
+	PersonalBest_TextBlock->SetText(FText::Format(INVTEXT("Best time: {0}  ï¿½  Most kills: {1}  ï¿½  Highest level: {2}"),
 		Time, FText::AsNumber(Save->BestKills), FText::AsNumber(Save->BestLevel)));
 	PersonalBest_TextBlock->SetVisibility(ESlateVisibility::HitTestInvisible);
 }

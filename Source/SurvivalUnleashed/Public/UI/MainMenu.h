@@ -25,6 +25,8 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* LeaderboardButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* CreditsButton;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) class UButtonBase* QuitButton;
+	UPROPERTY(Transient, meta = (BindWidgetAnim)) class UWidgetAnimation* OpenFade;
+
 	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* PersonalBest_TextBlock;
 	UPROPERTY(meta = (BindWidgetOptional)) class UTextBlock* UpgradePoints_TextBlock;
 	UPROPERTY() TObjectPtr<class UOptionsMenuBase> OptionHud;
@@ -90,6 +92,7 @@ public:
 	UFUNCTION()
 	void UnHideMainMenuButtons();
 
+	FWidgetAnimationDynamicEvent OnFadeFinish;
 	UFUNCTION()
 	void Testing();
 
