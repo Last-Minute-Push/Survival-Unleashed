@@ -6,7 +6,6 @@
 #include "Components/WidgetInteractionComponent.h"
 #include "Animation/WidgetAnimation.h"
 #include "Animation/WidgetAnimationPlayCallbackProxy.h"
-#include "EditorViewportClient.h"
 #include "Input/Reply.h"
 #include "SurvivalUnleashed/SurvivalUnleashed.h"
 
