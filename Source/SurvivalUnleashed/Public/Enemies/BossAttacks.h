@@ -201,6 +201,8 @@ public:
 	virtual bool BlocksContactDamage() const override { return State == EPounceState::Leap; }
 	virtual void Cancel() override;
 
+	void SetSFX(USoundBase* PrePounce, const TArray<TObjectPtr<USoundBase>>& Pounce, const TArray<TObjectPtr<USoundBase>>& Thud);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual bool StartAttack() override;
@@ -218,6 +220,10 @@ private:
 	float StateElapsed = 0.f;
 	FVector LeapStart = FVector::ZeroVector;
 	FVector LeapEnd = FVector::ZeroVector; // capsule center at the landing spot
+
+	TObjectPtr<USoundBase> SFX_PrePounce;
+	TArray<TObjectPtr<USoundBase>> SFX_Pounce, SFX_Thud;
+	uint64 SoundID_PrePounce;
 
 	void StartLeap();
 	void UpdateLeap();

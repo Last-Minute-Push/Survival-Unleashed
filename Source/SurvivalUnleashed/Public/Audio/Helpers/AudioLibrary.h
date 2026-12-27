@@ -17,6 +17,7 @@ class SURVIVALUNLEASHED_API UAudioLibrary : public UObject
 	GENERATED_BODY()
 
 public:
+
 	//---MUSIC---
 	
 	// Test Music
@@ -32,7 +33,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Music|Gameplay") USoundBase* BGM_GameplaySong;
 	
 
-	// ---SOUNDS---
+	//---SOUNDS---
 
 	// Test Sounds
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Test") USoundBase* SFX_TestSound1;
@@ -50,6 +51,20 @@ public:
 
 	// Enemy SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy") USoundBase* SFX_EnemyHurt;
+
+	// Jaguar Alpha SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") USoundBase* SFX_JaguarPrePounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<TObjectPtr<USoundBase>> SFX_JaguarPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JaguarAlpha") TArray<TObjectPtr<USoundBase>> SFX_JaguarThud;
+
+	// Jungle Cat SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<TObjectPtr<USoundBase>> SFX_CatsYowl;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|JungleCat") TArray<TObjectPtr<USoundBase>> SFX_CatsHiss;
+
+	// Gaia's Avatar SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") USoundBase* SFX_GaiaPrePounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") TArray<TObjectPtr<USoundBase>> SFX_GaiaPounce;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy|GaiasAvatar") TArray<TObjectPtr<USoundBase>> SFX_GaiaThud;
 
 	// Weapon SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Weapon") USoundBase* SFX_ProjectileShoot;

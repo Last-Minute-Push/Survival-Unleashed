@@ -156,16 +156,15 @@ void AStaffWeapon::Attack()
 	Params.Pierce = SD->ProjectilePierce;
 	Params.bStationary = (GetWeaponUpgrade() >= SD->TornadoLevel);
 
-	const int32 Shots = GetShotCount();
 	TArray<const AEnemyBase*> Targets;
 	if (Params.bStationary)
 	{
-		FindTargets(Shots, SD->ProjectileRange, Targets, true);
-
 		FAimPriority Aim;
 		Aim.Player = Parent;
 		Aim.bNearest = false;
 		Aim.WeaponID = GetWeaponID();
+		Aim.MaxRange = SD->ProjectileRange;
+		const AEnemyBase* Nearest = WeaponSystem->GetEnemyNearPlayer(Aim);
 
 		Params.Pierce = -1;
 
@@ -182,7 +181,7 @@ void AStaffWeapon::Attack()
 		TParams.DamageCooldown    = SD->DamageCooldown;
 		TParams.PullEffectOffset  = SD->PullEffectOffset;
 		TParams.PullEffectSpeed   = SD->PullEffectSpeed;
-		TParams.BaseParams.Origin = Targets[0]->GetActorLocation();
+		TParams.BaseParams.Origin = Nearest ? Nearest->GetActorLocation() : GetActorLocation();
 
 		ATornadoBase::Fire(GetWorld(), SD->TornadoType.Get(), this, TParams,
 			FOnProjectileHit::CreateUObject(this, &AStaffWeapon::OnProjectileHit));
@@ -191,6 +190,7 @@ void AStaffWeapon::Attack()
 		return;
 	}
 
+	const int32 Shots = GetShotCount();
 	FindTargets(Shots, SD->ProjectileRange, Targets);
 	if (Targets.IsEmpty())
 	{
