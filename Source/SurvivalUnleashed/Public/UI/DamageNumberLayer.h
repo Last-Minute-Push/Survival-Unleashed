@@ -55,6 +55,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Damage Numbers")
 	float Jitter = 30.f;
 
+	//Editable Number Font Colors.
+	UPROPERTY(EditDefaultsOnly, Category = "Damage Numbers")
+	FSlateColor OriginalColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Damage Numbers")
+	FSlateColor BigDamageColor;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Damage Numbers")
+	float NumberSize;
+
 private:
 	UPROPERTY(Transient)
 	TArray<FDamageNumberEntry> Entries;

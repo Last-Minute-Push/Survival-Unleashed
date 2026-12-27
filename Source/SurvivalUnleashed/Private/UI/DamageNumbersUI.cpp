@@ -12,3 +12,15 @@ void UDamageNumbersUI::SetDamage(float Damage)
 		DamageTextBlock->SetText(FText::AsNumber(FMath::Max(1, FMath::RoundToInt(Damage))));
 	}
 }
+
+void UDamageNumbersUI::SetNumberSizeandColor(float size, FSlateColor Color)
+{
+	if (DamageTextBlock)
+	{
+		FSlateFontInfo Copy = DamageTextBlock->GetFont();
+		Copy.Size = size;
+		DamageTextBlock->SetFont(Copy);
+		DamageTextBlock->SetColorAndOpacity(Color);
+		
+	}
+}
