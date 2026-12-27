@@ -92,6 +92,16 @@ void ULevelUpScreen::HandleCardPicked(int32 CardIndex)
 		break;
 	case EUpgradeKind::Heal:
 		// TODO (561): heal the player
+		CurrentStatsComp->ApplyHeal();
+		CurrentStatsComp->FinishUpgrade();
+		break;
+	case EUpgradeKind::Points:
+		
+		if (UUGI_SUGameInstance* GI = Cast<UUGI_SUGameInstance>(GetGameInstance()))
+		{
+			GI->SU_GivePoints(25);
+			GI->OnUpgradePointsChanged.Broadcast(25);
+		}
 		CurrentStatsComp->FinishUpgrade();
 		break;
 	}

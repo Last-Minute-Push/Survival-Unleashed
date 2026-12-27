@@ -22,6 +22,20 @@ namespace
 		return Offer;
 	}
 
+	FUpgradeOffer MakeHealOffer()
+	{
+		FUpgradeOffer Offer;
+		Offer.Kind = EUpgradeKind::Heal;
+		return Offer;
+	}
+
+	FUpgradeOffer MakePointOffer()
+	{
+		FUpgradeOffer Offer;
+		Offer.Kind = EUpgradeKind::Points;
+		return Offer;
+	}
+
 	// Moves up to Num offers off the end of a shuffled list. Never reads past an empty list.
 	void TakeUpTo(TArray<FUpgradeOffer>& From, int32 Num, TArray<FUpgradeOffer>& To)
 	{
@@ -49,6 +63,12 @@ TArray<FUpgradeOffer> UpgradeOffers::Generate(const FBuildSnapshot& Build, int32
 	if (WeaponSys)
 	{
 		WeaponSys->GetAvailableUpgrades(Build.OwnedWeapons, Build.StatLevels, Weapons);
+	}
+
+	if (Weapons.Num() <= 0)
+	{
+		Weapons.Add(MakeHealOffer());
+		Weapons.Add(MakePointOffer());
 	}
 
 	// ---- Every legal stat offer
