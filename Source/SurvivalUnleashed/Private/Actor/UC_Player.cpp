@@ -538,7 +538,7 @@ void AUC_Player::PlayEXPSound()
 			}
 
 			EXPPitch = EXPPitch + 0.2f;
-			I->PlaySound(I->GetLibrary()->SFX_EXPPickUp, EXPPitch);
+			I->PlaySound(I->GetLibrary()->SFX_EXPPickUp, FAudioLocationInfo(), EXPPitch);
 		}
 
 	}

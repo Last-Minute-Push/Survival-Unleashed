@@ -9,6 +9,36 @@
 
 #include "AudioManagerInterface.generated.h"
 
+USTRUCT(BlueprintType)
+struct FAudioLocationInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere) bool bVectorLocation = false;
+	UPROPERTY(EditAnywhere) USceneComponent* AudioAttachment = nullptr;
+	UPROPERTY(EditAnywhere) FName AttachPoint = NAME_None;
+	UPROPERTY(EditAnywhere) FVector AudioLocation = FVector::ZeroVector;
+
+	FAudioLocationInfo() {};
+
+	FAudioLocationInfo(const FVector& Location)
+	{
+		bVectorLocation = true;
+		AudioLocation = Location;
+	}
+
+	FAudioLocationInfo(USceneComponent* Attachment)
+	{
+		Attachment ? AudioAttachment = Attachment : nullptr;
+	}
+
+	FAudioLocationInfo(USceneComponent* Attachment, FName AttachPointName)
+	{
+		Attachment ? AudioAttachment = Attachment : nullptr;
+		AttachPoint = AttachPointName;
+	}
+};
+
 // This class does not need to be modified.
 UINTERFACE(MinimalAPI)
 class UAudioManagerInterface : public UInterface
@@ -26,7 +56,8 @@ class SURVIVALUNLEASHED_API IAudioManagerInterface
 public:
 
 	// General
-	virtual UAudioLibrary* GetLibrary() const = 0;
+	virtual const UAudioLibrary* GetLibrary() = 0;
+	virtual USoundBase* GetRandomSound(TArray<USoundBase*> Sounds) const = 0;
 	virtual float GetMasterVolume() const = 0;
 	virtual float GetMusicVolume(bool bRaw = false) const = 0;
 	virtual float GetSoundVolume(bool bRaw = false) const = 0;
@@ -47,8 +78,8 @@ public:
 	// Cheapest option: returns no ID and can't be paused or stopped. Use for hits, pickups, UI clicks.
 	UFUNCTION() virtual void PlaySoundOneShot(USoundBase * Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
 
-	UFUNCTION() virtual uint64 PlaySound(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
-	UFUNCTION() virtual uint64 PlaySoundInterrupt(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
+	UFUNCTION() virtual uint64 PlaySound(USoundBase* Sound, const FAudioLocationInfo& Info = FAudioLocationInfo(), const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
+	UFUNCTION() virtual uint64 PlaySoundInterrupt(USoundBase* Sound, const FAudioLocationInfo& Info = FAudioLocationInfo(), const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
 	UFUNCTION() virtual void SetSoundPause(USoundBase const* Sound, const bool bPaused) = 0;
 	UFUNCTION() virtual void SetOneSoundPause(const uint64 AudioComponentID, const bool bPaused) = 0;
 	UFUNCTION() virtual void SetAllSoundPause(const bool bPaused) = 0;

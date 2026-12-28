@@ -10,6 +10,7 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
 #include "Engine/World.h"
 
 // ================================================================ Ground Slam
@@ -342,6 +343,11 @@ bool UBossPounce::StartAttack()
 		return false;
 	}
 
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		SoundID_PrePounce = I->PlaySound(SFX_PrePounce, FAudioLocationInfo(Boss->GetCapsule()));
+	}
+
 	State = EPounceState::Crouch;
 	StateElapsed = 0.f;
 	PlaceTelegraph(LeapEnd - FVector(0.f, 0.f, Boss->GetCapsule()->GetScaledCapsuleHalfHeight()));
@@ -410,6 +416,12 @@ void UBossPounce::StartLeap()
 	StateElapsed = 0.f;
 	LeapStart = GetBoss()->GetActorLocation();
 	ShowTelegraph(1.f); // the ring stays up, full, until the landing
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->StopOneSound(SoundID_PrePounce);
+		I->PlaySound(I->GetRandomSound(SFX_Pounce), FAudioLocationInfo(GetBoss() ? GetBoss()->GetCapsule() : nullptr));
+	}
 }
 
 void UBossPounce::UpdateLeap()
@@ -443,6 +455,11 @@ void UBossPounce::Land()
 	StateElapsed = 0.f;
 	SetCooldown(Interval); // the interval counts from the landing
 	SetPose(-1.f);
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetRandomSound(SFX_Thud), FAudioLocationInfo(Boss->GetCapsule()));
+	}
 
 	APawn* Player = GetPlayer();
 	if (!Player)
@@ -504,6 +521,13 @@ void UBossPounce::ClipLeapToObstacles(const FVector& Start, FVector& InOutTarget
 	InOutTarget = Start + Direction * Clear;
 }
 
+void UBossPounce::SetSFX(USoundBase* PrePounce, const TArray<TObjectPtr<USoundBase>>& Pounce, const TArray<TObjectPtr<USoundBase>>& Thud)
+{
+	SFX_PrePounce = PrePounce;
+	SFX_Pounce = Pounce;
+	SFX_Thud = Thud;
+}
+
 // ================================================================ Call the Pack
 
 UBossCallPack::UBossCallPack()
@@ -559,6 +583,11 @@ bool UBossCallPack::StartAttack()
 			Cat->JoinPack(Angle, LungeTime);
 			Pack.Add(Cat);
 		}
+	}
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_CatsYowl));
 	}
 	return true;
 }
