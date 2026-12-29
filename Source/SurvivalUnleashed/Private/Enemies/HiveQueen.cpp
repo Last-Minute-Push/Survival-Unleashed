@@ -7,6 +7,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Audio/Interfaces/AudioManagerInterface.h"
+#include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 
@@ -59,6 +61,12 @@ void AHiveQueen::OnFightStarted()
 	SetBuzzTelegraph(false);
 	SetMaterialData(EnemyMaterialData::AttackPose, 0.f);
 
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		SoundID_Hive = I->PlaySound(I->GetLibrary()->SFX_Hive, FAudioLocationInfo(GetCapsule()));
+		HiveSounds = I->GetAudioComponent(SoundID_Hive);
+	}
+
 	MoveToArrivalSpot();
 }
 
@@ -66,6 +74,11 @@ void AHiveQueen::OnFightEnded()
 {
 	SetBuzzTelegraph(false);
 	SetMaterialData(EnemyMaterialData::AttackPose, 0.f);
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->StopOneSound(SoundID_Hive, HiveSoundFadeOutTime);
+	}
 }
 
 void AHiveQueen::Tick(float DeltaTime)
@@ -95,6 +108,7 @@ void AHiveQueen::Tick(float DeltaTime)
 	{
 		const float Alpha = FMath::Clamp(BuzzElapsed / BuzzFlareTime, 0.f, 1.f);
 		SetMaterialData(EnemyMaterialData::AttackPose, Alpha);
+		SetHiveSoundPitch(FMath::LerpStable<float>(HiveSoundPitchMin, HiveSoundPitchMax, Alpha));
 		SetBuzzTelegraph(true, Alpha);
 		if (Alpha >= 1.f)
 		{
@@ -174,6 +188,12 @@ void AHiveQueen::ReleaseBuzz()
 	BuzzElapsed = 0.f;
 	BuzzCooldown = BuzzInterval;
 	SetBuzzTelegraph(false);
+	SetHiveSoundPitch(1.f);
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySound(I->GetRandomSound(I->GetLibrary()->SFX_HiveThud), FAudioLocationInfo(GetCapsule()));
+	}
+
 	OnRoyalBuzz.Broadcast(this);
 
 	// Only a player who stayed inside the ring through the flare gets hit
@@ -209,4 +229,9 @@ void AHiveQueen::SetBuzzTelegraph(bool bVisible, float Progress)
 	{
 		BuzzDecalMaterial->SetScalarParameterValue(BuzzProgressParam, FMath::Clamp(Progress, 0.f, 1.f));
 	}
+}
+
+void AHiveQueen::SetHiveSoundPitch(float PitchMultiplier)
+{
+	if (IsValid(HiveSounds)) HiveSounds->SetPitchMultiplier(PitchMultiplier);
 }

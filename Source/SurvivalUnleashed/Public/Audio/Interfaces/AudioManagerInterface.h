@@ -75,6 +75,8 @@ public:
 	UFUNCTION() virtual void StopMusic(const float FadeOut = 0) = 0;
 
 	// Sounds
+	UFUNCTION() virtual UAudioComponent* GetAudioComponent(uint64 AudioComponentID) = 0;
+
 	// Cheapest option: returns no ID and can't be paused or stopped. Use for hits, pickups, UI clicks.
 	UFUNCTION() virtual void PlaySoundOneShot(USoundBase * Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) = 0;
 
@@ -83,7 +85,7 @@ public:
 	UFUNCTION() virtual void SetSoundPause(USoundBase const* Sound, const bool bPaused) = 0;
 	UFUNCTION() virtual void SetOneSoundPause(const uint64 AudioComponentID, const bool bPaused) = 0;
 	UFUNCTION() virtual void SetAllSoundPause(const bool bPaused) = 0;
-	UFUNCTION() virtual void StopSound(USoundBase const* Sound) = 0;
-	UFUNCTION() virtual void StopOneSound(const uint64 AudioComponentID) = 0;
-	UFUNCTION() virtual void StopAllSound() = 0;
+	UFUNCTION() virtual void StopSound(USoundBase const* Sound, const float FadeOut = 0.f) = 0;
+	UFUNCTION() virtual void StopOneSound(const uint64 AudioComponentID, const float FadeOut = 0.f) = 0;
+	UFUNCTION() virtual void StopAllSound(const float FadeOut = 0.f) = 0;
 };

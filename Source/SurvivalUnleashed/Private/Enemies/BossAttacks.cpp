@@ -521,11 +521,11 @@ void UBossPounce::ClipLeapToObstacles(const FVector& Start, FVector& InOutTarget
 	InOutTarget = Start + Direction * Clear;
 }
 
-void UBossPounce::SetSFX(USoundBase* PrePounce, const TArray<TObjectPtr<USoundBase>>& Pounce, const TArray<TObjectPtr<USoundBase>>& Thud)
+void UBossPounce::SetSFX(const FBossPounceSounds& Sounds)
 {
-	SFX_PrePounce = PrePounce;
-	SFX_Pounce = Pounce;
-	SFX_Thud = Thud;
+	SFX_PrePounce = Sounds.PrePounce;
+	SFX_Pounce = Sounds.Pounce;
+	SFX_Thud = Sounds.Thud;
 }
 
 // ================================================================ Call the Pack

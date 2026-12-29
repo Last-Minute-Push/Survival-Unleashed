@@ -839,7 +839,7 @@ void UUGI_SUGameInstance::ResetStack()
 	{
 		if (IsValid(Song)) Song->Stop(); // paused songs would otherwise live forever
 	}
-	MusicStack.Empty();
+	MusicStack.Reset();
 }
 
 void UUGI_SUGameInstance::StopMusic(const float FadeOut)
@@ -868,6 +868,21 @@ void UUGI_SUGameInstance::StopMusic(const float FadeOut)
 }
 
 // - Sounds -
+
+UAudioComponent* UUGI_SUGameInstance::GetAudioComponent(uint64 AudioComponentID)
+{
+	PruneFinished(ActiveSounds);
+	for (UAudioComponent* Audio : ActiveSounds)
+	{
+		if (Audio->GetAudioComponentID() == AudioComponentID)
+		{
+			return Audio;
+		}
+	}
+	UE_LOG(LogGameInstance, Warning, TEXT("Audio Component not found!"));
+
+	return nullptr;
+}
 
 void UUGI_SUGameInstance::PlaySoundOneShot(USoundBase* Sound, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
 {
@@ -930,35 +945,67 @@ void UUGI_SUGameInstance::SetAllSoundPause(const bool bPaused)
 	}
 }
 
-void UUGI_SUGameInstance::StopSound(USoundBase const* Sound)
+void UUGI_SUGameInstance::StopSound(USoundBase const* Sound, const float FadeOut)
 {
+	bool bFading = FadeOut > 0.f;
 	for (UAudioComponent* Audio : ActiveSounds)
+		if (IsValid(Audio) && Audio->Sound.Get() == Sound)
+			bFading ? Audio->FadeOut(FadeOut, 0.f) : Audio->Stop();
+
+	if (bFading)
 	{
-		if (IsValid(Audio) && Audio->Sound.Get() == Sound) Audio->Stop();
+		GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+			{
+				PruneFinished(ActiveSounds);
+			}, FadeOut, false);
 	}
-	PruneFinished(ActiveSounds); // removal happens after the loop, never during it
+	else PruneFinished(ActiveSounds); // removal happens after the loop, never during it
 }
 
-void UUGI_SUGameInstance::StopOneSound(const uint64 AudioComponentID)
+void UUGI_SUGameInstance::StopOneSound(const uint64 AudioComponentID, const float FadeOut)
 {
+	bool bFading = FadeOut > 0.f;
 	for (UAudioComponent* Audio : ActiveSounds)
 	{
 		if (IsValid(Audio) && Audio->GetAudioComponentID() == AudioComponentID)
 		{
-			Audio->Stop();
+			if (bFading)
+			{
+				Audio->FadeOut(FadeOut, 0.f);
+				GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+					{
+						PruneFinished(ActiveSounds);
+					}, FadeOut, false);
+			}
+			else
+			{
+				Audio->Stop();
+				PruneFinished(ActiveSounds); // removal happens after the loop, never during it
+			}
 			break;
 		}
-	}
-	PruneFinished(ActiveSounds);
+	}	
 }
 
-void UUGI_SUGameInstance::StopAllSound()
+void UUGI_SUGameInstance::StopAllSound(const float FadeOut)
 {
-	for (UAudioComponent* Audio : ActiveSounds)
+	if (FadeOut > 0.f)
 	{
-		if (IsValid(Audio)) Audio->Stop();
+		for (UAudioComponent* Audio : ActiveSounds)
+			if (IsValid(Audio)) Audio->FadeOut(FadeOut, 0.f);
+
+		GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+			{
+				ActiveSounds.Reset();
+			}, FadeOut, false);
 	}
-	ActiveSounds.Empty();
+	else
+	{
+		for (UAudioComponent* Audio : ActiveSounds)
+			if (IsValid(Audio)) Audio->Stop();
+
+		ActiveSounds.Reset();
+	}
 }
 
 void UUGI_SUGameInstance::NotifyPointsChanged()

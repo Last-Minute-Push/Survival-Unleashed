@@ -19,7 +19,7 @@ void AJaguarAlpha::BeginPlay()
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
 		const UAudioLibrary* Library = I->GetLibrary();
-		Pounce->SetSFX(Library->SFX_JaguarPrePounce, Library->SFX_JaguarPounce, Library->SFX_JaguarThud);
+		Pounce->SetSFX(FBossPounceSounds(Library->SFX_JaguarPrePounce, Library->SFX_JaguarPounce, Library->SFX_JaguarThud));
 	}
 
 	// Pooled actors run BeginPlay once, so this binds once

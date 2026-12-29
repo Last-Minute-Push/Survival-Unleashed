@@ -40,6 +40,7 @@ protected:
 	// - AudioManager -
 	FTimerHandle MusicFadeInTimer;
 	FTimerHandle DestackResumeTimer;
+	FTimerHandle SoundFadeOutTimer;
 
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CurrentMusic;
 	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> MusicStack;     // paused songs, last in first out
@@ -320,6 +321,9 @@ public:
 
 	// - Sounds -
 
+	// Get an Audio Component linked to an Audio Component ID
+	UFUNCTION() virtual UAudioComponent* GetAudioComponent(uint64 AudioComponentID);
+
 	// Fire and forget: no component, no ID. Use for anything you'll never pause or stop.
 	UFUNCTION() virtual void PlaySoundOneShot(USoundBase* Sound, const float PitchMultiplier = 1, USoundConcurrency* ConcurrencySettings = nullptr) override;
 
@@ -334,9 +338,9 @@ public:
 	// We pause or resume all sounds
 	UFUNCTION() virtual void SetAllSoundPause(const bool bPaused) override;
 	// We stop and destroy all instances of our sound
-	UFUNCTION() virtual void StopSound(USoundBase const* Sound) override;
+	UFUNCTION() virtual void StopSound(USoundBase const* Sound, const float FadeOut = 0.f) override;
 	// We stop and destroy only a specific sound with an AudioComponentID
-	UFUNCTION() virtual void StopOneSound(const uint64 AudioComponentID) override;
+	UFUNCTION() virtual void StopOneSound(const uint64 AudioComponentID, const float FadeOut = 0.f) override;
 	// We stop and destroy all sounds
-	UFUNCTION() virtual void StopAllSound() override;
+	UFUNCTION() virtual void StopAllSound(const float FadeOut = 0.f) override;
 };

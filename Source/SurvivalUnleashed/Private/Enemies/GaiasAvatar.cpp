@@ -41,7 +41,7 @@ void AGaiasAvatar::BeginPlay()
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{
 		const UAudioLibrary* Library = I->GetLibrary();
-		Pounce->SetSFX(Library->SFX_GaiaPrePounce, Library->SFX_GaiaPounce, Library->SFX_GaiaThud);
+		Pounce->SetSFX(FBossPounceSounds(Library->SFX_GaiaPrePounce, Library->SFX_GaiaPounce, Library->SFX_GaiaThud));
 	}
 }
 
