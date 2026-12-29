@@ -685,7 +685,7 @@ namespace
 	}
 }
 
-UAudioComponent* UUGI_SUGameInstance::CreateAudio(USoundBase* Sound, float VolumeMultiplier, float PitchMultiplier,
+UAudioComponent* UUGI_SUGameInstance::CreateAudio(USoundBase* Sound, const FAudioLocationInfo& Info, float VolumeMultiplier, float PitchMultiplier,
 	USoundConcurrency* ConcurrencySettings, bool bPersistAcrossLevels)
 {
 	if (!Sound)
@@ -694,9 +694,21 @@ UAudioComponent* UUGI_SUGameInstance::CreateAudio(USoundBase* Sound, float Volum
 		return nullptr;
 	}
 
-	// 2D, created stopped, destroys itself when it finishes or is stopped
-	UAudioComponent* Audio = UGameplayStatics::CreateSound2D(this, Sound, VolumeMultiplier, PitchMultiplier, 0.f,
-		ConcurrencySettings, bPersistAcrossLevels, /*bAutoDestroy*/ true);
+	UAudioComponent* Audio = nullptr;
+	if (Info.bVectorLocation)
+	{
+		Audio = UGameplayStatics::SpawnSoundAtLocation(this, Sound, Info.AudioLocation, FRotator::ZeroRotator, GetSoundVolume(), PitchMultiplier, 0.f, nullptr, ConcurrencySettings);
+	}
+	else if (IsValid(Info.AudioAttachment))
+	{
+		Audio = UGameplayStatics::SpawnSoundAttached(Sound, Info.AudioAttachment, Info.AttachPoint, FVector::ZeroVector,
+			EAttachLocation::Type::KeepRelativeOffset, true, GetSoundVolume(), PitchMultiplier, 0.f, nullptr, ConcurrencySettings);
+	}
+	else
+	{
+		Audio = UGameplayStatics::CreateSound2D(this, Sound, GetSoundVolume(), PitchMultiplier, 0.f, ConcurrencySettings);
+	}
+
 	if (!Audio)
 	{
 		UE_LOG(LogGameInstance, Error, TEXT("Could not create audio for %s"), *Sound->GetName());
@@ -747,7 +759,7 @@ uint64 UUGI_SUGameInstance::PlayMusic(USoundBase* Music, const float NewFadeIn, 
 {
 	StopMusic(OldFadeOut); // the old song fades and stops itself; it no longer affects the new one
 
-	CurrentMusic = CreateAudio(Music, GetMusicVolume(), PitchMultiplier, ConcurrencySettings, /*bPersistAcrossLevels*/ true);
+	CurrentMusic = CreateAudio(Music, FAudioLocationInfo(), GetMusicVolume(), PitchMultiplier, ConcurrencySettings, /*bPersistAcrossLevels*/ true);
 	if (!CurrentMusic)
 	{
 		return UINT64_MAX;
@@ -827,7 +839,7 @@ void UUGI_SUGameInstance::ResetStack()
 	{
 		if (IsValid(Song)) Song->Stop(); // paused songs would otherwise live forever
 	}
-	MusicStack.Empty();
+	MusicStack.Reset();
 }
 
 void UUGI_SUGameInstance::StopMusic(const float FadeOut)
@@ -857,6 +869,21 @@ void UUGI_SUGameInstance::StopMusic(const float FadeOut)
 
 // - Sounds -
 
+UAudioComponent* UUGI_SUGameInstance::GetAudioComponent(uint64 AudioComponentID)
+{
+	PruneFinished(ActiveSounds);
+	for (UAudioComponent* Audio : ActiveSounds)
+	{
+		if (Audio->GetAudioComponentID() == AudioComponentID)
+		{
+			return Audio;
+		}
+	}
+	UE_LOG(LogGameInstance, Warning, TEXT("Audio Component not found!"));
+
+	return nullptr;
+}
+
 void UUGI_SUGameInstance::PlaySoundOneShot(USoundBase* Sound, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
 {
 	if (Sound)
@@ -865,11 +892,11 @@ void UUGI_SUGameInstance::PlaySoundOneShot(USoundBase* Sound, const float PitchM
 	}
 }
 
-uint64 UUGI_SUGameInstance::PlaySound(USoundBase* Sound, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
+uint64 UUGI_SUGameInstance::PlaySound(USoundBase* Sound, const FAudioLocationInfo& Info, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
 {
 	PruneFinished(ActiveSounds);
 
-	UAudioComponent* Audio = CreateAudio(Sound, GetSoundVolume(), PitchMultiplier, ConcurrencySettings, /*bPersistAcrossLevels*/ false);
+	UAudioComponent* Audio = CreateAudio(Sound, Info, GetSoundVolume(), PitchMultiplier, ConcurrencySettings, /*bPersistAcrossLevels*/ false);
 	if (!Audio)
 	{
 		return UINT64_MAX;
@@ -880,10 +907,10 @@ uint64 UUGI_SUGameInstance::PlaySound(USoundBase* Sound, const float PitchMultip
 	return Audio->GetAudioComponentID();
 }
 
-uint64 UUGI_SUGameInstance::PlaySoundInterrupt(USoundBase* Sound, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
+uint64 UUGI_SUGameInstance::PlaySoundInterrupt(USoundBase* Sound, const FAudioLocationInfo& Info, const float PitchMultiplier, USoundConcurrency* ConcurrencySettings)
 {
 	StopSound(Sound);
-	return PlaySound(Sound, PitchMultiplier, ConcurrencySettings);
+	return PlaySound(Sound, Info, PitchMultiplier, ConcurrencySettings);
 }
 
 void UUGI_SUGameInstance::SetSoundPause(USoundBase const* Sound, const bool bPaused)
@@ -918,35 +945,67 @@ void UUGI_SUGameInstance::SetAllSoundPause(const bool bPaused)
 	}
 }
 
-void UUGI_SUGameInstance::StopSound(USoundBase const* Sound)
+void UUGI_SUGameInstance::StopSound(USoundBase const* Sound, const float FadeOut)
 {
+	bool bFading = FadeOut > 0.f;
 	for (UAudioComponent* Audio : ActiveSounds)
+		if (IsValid(Audio) && Audio->Sound.Get() == Sound)
+			bFading ? Audio->FadeOut(FadeOut, 0.f) : Audio->Stop();
+
+	if (bFading)
 	{
-		if (IsValid(Audio) && Audio->Sound.Get() == Sound) Audio->Stop();
+		GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+			{
+				PruneFinished(ActiveSounds);
+			}, FadeOut, false);
 	}
-	PruneFinished(ActiveSounds); // removal happens after the loop, never during it
+	else PruneFinished(ActiveSounds); // removal happens after the loop, never during it
 }
 
-void UUGI_SUGameInstance::StopOneSound(const uint64 AudioComponentID)
+void UUGI_SUGameInstance::StopOneSound(const uint64 AudioComponentID, const float FadeOut)
 {
+	bool bFading = FadeOut > 0.f;
 	for (UAudioComponent* Audio : ActiveSounds)
 	{
 		if (IsValid(Audio) && Audio->GetAudioComponentID() == AudioComponentID)
 		{
-			Audio->Stop();
+			if (bFading)
+			{
+				Audio->FadeOut(FadeOut, 0.f);
+				GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+					{
+						PruneFinished(ActiveSounds);
+					}, FadeOut, false);
+			}
+			else
+			{
+				Audio->Stop();
+				PruneFinished(ActiveSounds); // removal happens after the loop, never during it
+			}
 			break;
 		}
-	}
-	PruneFinished(ActiveSounds);
+	}	
 }
 
-void UUGI_SUGameInstance::StopAllSound()
+void UUGI_SUGameInstance::StopAllSound(const float FadeOut)
 {
-	for (UAudioComponent* Audio : ActiveSounds)
+	if (FadeOut > 0.f)
 	{
-		if (IsValid(Audio)) Audio->Stop();
+		for (UAudioComponent* Audio : ActiveSounds)
+			if (IsValid(Audio)) Audio->FadeOut(FadeOut, 0.f);
+
+		GetTimerManager().SetTimer(SoundFadeOutTimer, [this]
+			{
+				ActiveSounds.Reset();
+			}, FadeOut, false);
 	}
-	ActiveSounds.Empty();
+	else
+	{
+		for (UAudioComponent* Audio : ActiveSounds)
+			if (IsValid(Audio)) Audio->Stop();
+
+		ActiveSounds.Reset();
+	}
 }
 
 void UUGI_SUGameInstance::NotifyPointsChanged()

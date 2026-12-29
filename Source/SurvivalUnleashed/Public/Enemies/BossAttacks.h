@@ -150,6 +150,21 @@ private:
 
 DECLARE_MULTICAST_DELEGATE(FOnPounceBlocked);
 
+struct FBossPounceSounds
+{
+	USoundBase* PrePounce;
+	TArray<TObjectPtr<USoundBase>> Pounce;
+	TArray<TObjectPtr<USoundBase>> Thud;
+
+	FBossPounceSounds(USoundBase* _PrePounce, const TArray<TObjectPtr<USoundBase>>& _Pounce, 
+		const TArray<TObjectPtr<USoundBase>>& _Thud)
+	{
+		PrePounce = _PrePounce;
+		Pounce = _Pounce;
+		Thud = _Thud;
+	}
+};
+
 /**
  * Pounce (Jaguar Alpha, Gaia): crouches with a ring on the landing spot, then leaps there and damages the player
  * if they're still inside. The landing spot is locked when the crouch starts.
@@ -201,6 +216,8 @@ public:
 	virtual bool BlocksContactDamage() const override { return State == EPounceState::Leap; }
 	virtual void Cancel() override;
 
+	void SetSFX(const FBossPounceSounds& Sounds);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual bool StartAttack() override;
@@ -218,6 +235,10 @@ private:
 	float StateElapsed = 0.f;
 	FVector LeapStart = FVector::ZeroVector;
 	FVector LeapEnd = FVector::ZeroVector; // capsule center at the landing spot
+
+	TObjectPtr<USoundBase> SFX_PrePounce;
+	TArray<TObjectPtr<USoundBase>> SFX_Pounce, SFX_Thud;
+	uint64 SoundID_PrePounce;
 
 	void StartLeap();
 	void UpdateLeap();

@@ -86,6 +86,15 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Royal Buzz", meta = (ClampMin = "0.01"))
 	float BuzzSettleTime = 0.4f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Sounds", meta = (ClampMin = "0.1"))
+	float HiveSoundPitchMin = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Sounds", meta = (ClampMin = "0.1"))
+	float HiveSoundPitchMax = 1.3f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Hive Queen|Sounds", meta = (ClampMin = "0.1"))
+	float HiveSoundFadeOutTime = 1.f;
+
 private:
 	enum class EBuzzState : uint8
 	{
@@ -101,11 +110,15 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BuzzDecalMaterial;
 
+	uint64 SoundID_Hive;
+	TObjectPtr<UAudioComponent> HiveSounds;
+
 	void MoveToArrivalSpot();
 
 	void StartFlare();
 	void ReleaseBuzz();
 	void SetBuzzTelegraph(bool bVisible, float Progress = 0.f);
+	void SetHiveSoundPitch(float PitchMutliplier);
 	// The player if they're inside the ring, otherwise null
 	APawn* GetPlayerInBuzzRange() const;
 };
