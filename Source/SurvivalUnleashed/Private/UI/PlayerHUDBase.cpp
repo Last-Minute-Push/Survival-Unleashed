@@ -139,6 +139,9 @@ FText UPlayerHUDBase::GetRankName(EPlayerStats Stats)
 void UPlayerHUDBase::SetHealth(float ratio)
 {
 	HealthBar->SetPercent(ratio);
+
+	FLinearColor ShiftColor = FLinearColor::LerpUsingHSV(HealthBarBeginColor, HealthBarEndColor, HealthBar->GetPercent());
+	HealthBar->SetFillColorAndOpacity(ShiftColor);
 }
 
 void UPlayerHUDBase::SetTextHealth(float current, float max)
@@ -155,6 +158,10 @@ void UPlayerHUDBase::SetExperience(float ratio, float Max)
 	}
 	else
 		EXPBar->SetPercent(ratio / Max);
+
+	FLinearColor ShiftColor = FLinearColor::LerpUsingHSV(EXPBarBeginColor, EXPBarEndColor, EXPBar->GetPercent());
+
+	EXPBar->SetFillColorAndOpacity(ShiftColor);
 }
 
 void UPlayerHUDBase::SetLevelAndExp(float Level, float EXP)
