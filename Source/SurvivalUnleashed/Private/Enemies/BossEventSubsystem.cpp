@@ -14,11 +14,20 @@ void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossN
 			*InBossName.ToString(), *BossName.ToString());
 	}
 
-	bool bChangedTheme = (BossTheme != InBossTheme);
+	bool bChangedTheme;
+	if (IsValid(InBoss))
+	{
+		bChangedTheme = (BossTheme != InBossTheme);
+		BossTheme = InBossTheme;
+	}
+	else
+	{
+		bChangedTheme = (BossTheme != BossTestTheme);
+		BossTheme = BossTestTheme;
+	}
 
 	Boss = InBoss;
 	BossName = InBossName;
-	BossTheme = (IsValid(InBoss)) ? TObjectPtr<USoundBase>(InBossTheme) : BossTestTheme;
 	BossMaxHealth = FMath::Max(MaxHealth, 1.f);
 	BossHealth = BossMaxHealth;
 	bBossActive = true;
@@ -51,7 +60,7 @@ void UBossEventSubsystem::ReportBossHealth(float CurrentHealth)
 	OnBossHealthChanged.Broadcast(BossHealth, BossMaxHealth);
 }
 
-void UBossEventSubsystem::ReportBossDied()
+void UBossEventSubsystem::ReportBossDied(bool bFinalBoss)
 {
 	if (!bBossActive)
 	{
@@ -66,7 +75,7 @@ void UBossEventSubsystem::ReportBossDied()
 	PhaseThresholds.Reset();
 	BossPhase = 0;
 
-	OnBossDied.Broadcast();
+	OnBossDied.Broadcast(bFinalBoss);
 }
 
 void UBossEventSubsystem::ReportBossPhase(int32 Phase)

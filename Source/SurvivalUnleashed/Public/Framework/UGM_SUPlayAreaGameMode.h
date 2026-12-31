@@ -15,6 +15,7 @@ class AEnemyBase;
 // SecondsLeft counts 3, 2, 1, then 0 = "SURVIVE!"
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnCountdownTick, int32 /*SecondsLeft*/);
 DECLARE_MULTICAST_DELEGATE(FOnRunStarted);
+DECLARE_MULTICAST_DELEGATE(FOnRunVictory);
 
 /**
  * 

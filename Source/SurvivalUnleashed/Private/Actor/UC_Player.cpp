@@ -643,9 +643,24 @@ void AUC_Player::StartGameplayMusic(float NewFadeIn, float OldFadeOut)
 	}
 }
 
+void AUC_Player::StartVictorySounds(float NewFadeIn, float OldFadeOut)
+{
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		// Play victory fanfare sounds here
+
+		I->StopMusic(OldFadeOut);
+	}
+}
+
+void AUC_Player::StopBossMusic(bool bFinalBoss)
+{
+	bFinalBoss ? StartVictorySounds(VictoryFadeInTime, VictoryFadeOutTime) : StartGameplayMusic(BossMusicFadeInTime, BossMusicFadeOutTime);
+}
+
 void AUC_Player::StartBossMusic(USoundBase* BossTheme, float NewFadeIn, float OldFadeOut)
 {
-	if (!IsValid(BossTheme)) return;
+	if (!IsValid(BossTheme)) UE_LOG(LogPlayer, Warning, TEXT("Boss does not have a BossTheme set; skipping playback."));
 
 	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
 	{

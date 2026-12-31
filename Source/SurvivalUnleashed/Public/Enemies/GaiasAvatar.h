@@ -66,6 +66,7 @@ protected:
 	virtual void OnBossDefeated() override;
 	virtual bool AreAttacksPaused() const override { return IsRoaring(); }
 	virtual FVector GetDesiredDirection() const override;
+	virtual bool IsFinalBoss() const override { return true; }
 
 	// ---- Phases
 

@@ -303,7 +303,7 @@ void AUGM_SUPlayAreaGameMode::HandleEnemyDied(AEnemyBase* Enemy)
 		}
 	}
 
-	if (!bRunEnded && Enemy && Enemy->IsA<AGaiasAvatar>())
+	if (!bRunEnded && Enemy && Enemy->IsFinalBoss())
 	{
 		BeginVictory();
 	}

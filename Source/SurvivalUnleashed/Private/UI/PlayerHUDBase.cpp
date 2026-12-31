@@ -228,7 +228,7 @@ void UPlayerHUDBase::ChangeBossHealth(float CurrentHealth, float MaxHealth)
 	}
 }
 
-void UPlayerHUDBase::BossDeathInfo()
+void UPlayerHUDBase::BossDeathInfo(bool bFinalBoss)
 {
 	PlayAnimation(BossDefeatAnimation);
 	BossHUDHolder->SetVisibility(ESlateVisibility::Hidden);

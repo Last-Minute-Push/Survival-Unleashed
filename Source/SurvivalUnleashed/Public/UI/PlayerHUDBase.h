@@ -109,7 +109,7 @@ public:
 	UFUNCTION(BlueprintCallable) void ChangeBossHealth(float CurrentHealth, float MaxHealth);
 
 	//---BOSSDEATHINFO: Hides the Boss Info, and stops music and plays game music again--
-	UFUNCTION(BlueprintCallable) void BossDeathInfo();
+	UFUNCTION(BlueprintCallable) void BossDeathInfo(bool bFinalBoss = false);
 
 	//---SETSTATSTEXT: Sets the Stats text for each text block---
 	UFUNCTION(BlueprintCallable) void SetStatsText(EPlayerStats ChosenStats, int32 Ranks);

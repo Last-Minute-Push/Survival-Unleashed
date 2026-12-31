@@ -720,7 +720,7 @@ void ASpawnDirector::HandleBossSpawned(const FText& BossName, float MaxHealth)
 	bBossFightActive = true;
 }
 
-void ASpawnDirector::HandleBossDied()
+void ASpawnDirector::HandleBossDied(bool bFinalBoss)
 {
 	bBossFightActive = false;
 }

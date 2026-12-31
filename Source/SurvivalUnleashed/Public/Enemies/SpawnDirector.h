@@ -204,6 +204,6 @@ private:
 
 	// Bound to UBossEventSubsystem's native delegates (AddUObject, no UFUNCTION needed)
 	void HandleBossSpawned(const FText& BossName, float MaxHealth);
-	void HandleBossDied();
+	void HandleBossDied(bool bFinalBoss = false);
 	bool bBossFightActive = false;
 };

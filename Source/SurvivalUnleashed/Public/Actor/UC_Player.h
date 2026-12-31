@@ -106,7 +106,10 @@ public:
 	void StartGameplayMusic(float NewFadeIn = 0.f, float OldFadeOut = 1.f);
 
 	UFUNCTION(BlueprintCallable, Category = "Music")
-	inline void StopBossMusic() { StartGameplayMusic(BossMusicFadeInTime, BossMusicFadeOutTime); }
+	void StartVictorySounds(float NewFadeIn, float OldFadeOut);
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void StopBossMusic(bool bFinalBoss);
 
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void StartBossMusic(USoundBase* BossTheme, float NewFadeIn = 0.f, float OldFadeOut = 1.f);
@@ -161,6 +164,11 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Music")
 	float BossMusicFadeOutTime = 1.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Music")
+	float VictoryFadeInTime = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Music")
+	float VictoryFadeOutTime = 4.f;
 
 private:
 	TMap<EWeaponCategory, int32> StartingWeapons;

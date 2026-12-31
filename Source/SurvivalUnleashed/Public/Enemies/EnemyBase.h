@@ -102,6 +102,9 @@ public:
 	// EnemyData's HealthDropChance, raised to 50% for an Elite
 	float GetHealthDropChance() const;
 
+	UFUNCTION(BlueprintPure, Category = "Boss")
+	virtual bool IsFinalBoss() const { return false; }
+
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	bool IsDead() const { return bIsDead; }
 

@@ -151,7 +151,7 @@ void ABossBase::EndFight(bool bDied)
 	// Also sent when the boss leaves without dying, so the HUD bar never sticks
 	if (UBossEventSubsystem* Events = GetBossEvents())
 	{
-		Events->ReportBossDied();
+		Events->ReportBossDied(IsFinalBoss());
 	}
 }
 

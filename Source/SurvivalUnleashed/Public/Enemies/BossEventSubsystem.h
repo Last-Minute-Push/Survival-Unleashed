@@ -15,7 +15,7 @@ DECLARE_DELEGATE(FOnBossSting);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBossHealthChanged, float /*CurrentHealth*/, float /*MaxHealth*/);
 
 // Fires once when the boss dies
-DECLARE_MULTICAST_DELEGATE(FOnBossDied);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnBossDied, bool /*bFinalBoss*/);
 
 // Fires when a boss with phases enters a new one (Gaia: 2, then 3). Every fight starts in phase 1 without a broadcast.
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnBossPhaseChanged, int32 /*Phase*/);
@@ -53,7 +53,7 @@ public:
 	void ReportBossHealth(float CurrentHealth);
 
 	// Called by the boss when it dies. Ignored when no boss is active, so a double death can't fire twice.
-	void ReportBossDied();
+	void ReportBossDied(bool bFinalBoss = false);
 
 	// Called by a boss with phases when it enters a later one. Ignored when no boss is active or the phase isn't new.
 	void ReportBossPhase(int32 Phase);
