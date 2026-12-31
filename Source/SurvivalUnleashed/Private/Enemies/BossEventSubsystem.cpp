@@ -6,7 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 
 void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossName, float MaxHealth,
-	TConstArrayView<float> InPhaseThresholds)
+	TConstArrayView<float> InPhaseThresholds, USoundBase* InBossTheme)
 {
 	if (bBossActive)
 	{
@@ -14,11 +14,17 @@ void UBossEventSubsystem::ReportBossSpawned(AActor* InBoss, const FText& InBossN
 			*InBossName.ToString(), *BossName.ToString());
 	}
 
+	bool bChangedTheme = (BossTheme != InBossTheme);
+
 	Boss = InBoss;
 	BossName = InBossName;
+	BossTheme = (IsValid(InBoss)) ? TObjectPtr<USoundBase>(InBossTheme) : BossTestTheme;
 	BossMaxHealth = FMath::Max(MaxHealth, 1.f);
 	BossHealth = BossMaxHealth;
 	bBossActive = true;
+
+	OnBossSting.ExecuteIfBound();
+	if (bChangedTheme) OnBossMusicChanged.ExecuteIfBound(BossTheme);
 
 	// Set before the broadcast, so the HUD can place the phase markers when it builds the bar
 	PhaseThresholds.Reset();
@@ -54,6 +60,7 @@ void UBossEventSubsystem::ReportBossDied()
 
 	// Clear state before broadcasting so listeners already see IsBossActive() == false
 	BossHealth = 0.f;
+	BossTheme = nullptr;
 	bBossActive = false;
 	Boss.Reset();
 	PhaseThresholds.Reset();

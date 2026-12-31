@@ -274,6 +274,12 @@ public:
 	void SaveKeyBinds();
 	void LoadKeyBinds();
 
+	//----------------------------------------------------------------------//
+	// Audio
+	//----------------------------------------------------------------------//
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<USoundBase> BossTestMusic;
+
 #if AUDIO_MANAGER_TEST
 	void AudioManagerTest();
 #endif

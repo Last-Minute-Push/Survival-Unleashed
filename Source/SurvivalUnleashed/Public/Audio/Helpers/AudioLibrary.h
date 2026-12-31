@@ -30,6 +30,7 @@ public:
 
 	// Level Music
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Music|Gameplay") USoundBase* BGM_GameplaySong;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Music|Gameplay") USoundBase* BGM_BossDefault;
 	
 
 	// ---SOUNDS---
@@ -50,6 +51,9 @@ public:
 
 	// Enemy SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Enemy") USoundBase* SFX_EnemyHurt;
+
+	// Boss SFX
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Boss") USoundBase* SFX_BossSting;
 
 	// Weapon SFX
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound|Weapon") USoundBase* SFX_ProjectileShoot;

@@ -8,6 +8,8 @@
 
 // Fires once when a boss fight starts
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBossSpawned, const FText& /*BossName*/, float /*MaxHealth*/);
+DECLARE_DELEGATE_OneParam(FOnBossMusicChanged, USoundBase* /*BossTheme*/);
+DECLARE_DELEGATE(FOnBossSting);
 
 // Fires every time the boss's health changes (damage or healing)
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBossHealthChanged, float /*CurrentHealth*/, float /*MaxHealth*/);
@@ -37,13 +39,15 @@ class SURVIVALUNLEASHED_API UBossEventSubsystem : public UWorldSubsystem
 
 public:
 	FOnBossSpawned OnBossSpawned;
+	FOnBossMusicChanged OnBossMusicChanged;
+	FOnBossSting OnBossSting;
 	FOnBossHealthChanged OnBossHealthChanged;
 	FOnBossDied OnBossDied;
 	FOnBossPhaseChanged OnBossPhaseChanged;
 
 	// Called by a boss when its fight starts. Starts at full health, in phase 1. Replaces any boss still active.
 	// PhaseThresholds: fractions of full health where the phases change, highest first. Empty for a boss without phases.
-	void ReportBossSpawned(AActor* Boss, const FText& BossName, float MaxHealth, TConstArrayView<float> PhaseThresholds = {});
+	void ReportBossSpawned(AActor* Boss, const FText& BossName, float MaxHealth, TConstArrayView<float> PhaseThresholds = {}, USoundBase* InBossTheme = nullptr);
 
 	// Called by the boss after its health changes. Ignored when no boss is active.
 	void ReportBossHealth(float CurrentHealth);
@@ -74,6 +78,9 @@ public:
 	// A collected chest goes back to the pool hidden, so it counts as gone.
 	AActor * GetNearestBossChest(const FVector & Location) const;
 
+	// Sets the testing music for su.Boss.FakeSpawn
+	inline void SetBossTestMusic(USoundBase* InTestTheme) { BossTestTheme = InTestTheme; }
+
 protected:
 	// Only real game worlds, not editor preview worlds
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
@@ -86,5 +93,7 @@ private:
 	bool bBossActive = false;
 	TArray<float> PhaseThresholds;
 	int32 BossPhase = 0;
+	TObjectPtr<USoundBase> BossTheme;
+	TObjectPtr<USoundBase> BossTestTheme;
 	TArray<TWeakObjectPtr<AActor>> BossChests;
 };

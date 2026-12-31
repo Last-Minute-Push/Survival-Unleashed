@@ -127,7 +127,7 @@ void ABossBase::StartFight()
 
 	if (UBossEventSubsystem* Events = GetBossEvents())
 	{
-		Events->ReportBossSpawned(this, BossName, FightMaxHealth, GetPhaseThresholds());
+		Events->ReportBossSpawned(this, BossName, FightMaxHealth, GetPhaseThresholds(), BossTheme);
 	}
 }
 

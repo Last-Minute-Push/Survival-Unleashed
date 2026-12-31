@@ -155,17 +155,7 @@ void AUC_Player::BeginPlay()
 
 	CurrentLvlScreen->OnSetOwnedWeapons.AddDynamic(this, &AUC_Player::SetOwnedWeapons);
 
-	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
-	{
-
-		if (I->GetLibrary()->BGM_GameplaySong) {
-			I->PlayMusic(I->GetLibrary()->BGM_GameplaySong);
-		}
-	}
-	else
-	{
-		UE_LOG(LogPlayer, Error, TEXT("No Audio Library Instance has been found!"));
-	}
+	StartGameplayMusic(0.f, 0.f);
 
 	UpdatePickUpRadius(GetPlayerStatsComp()->GetPickupRange());
 
@@ -177,9 +167,14 @@ void AUC_Player::BeginPlay()
 
 	if (BossEventSubsystem)
 	{
+		if (GI) BossEventSubsystem->SetBossTestMusic(GI->BossTestMusic);
+
 		BossEventSubsystem->OnBossSpawned.AddUObject(PlayerHUD, &UPlayerHUDBase::SetBossWarning);
+		BossEventSubsystem->OnBossMusicChanged.BindUObject(this, &AUC_Player::PlayBossMusic);
+		BossEventSubsystem->OnBossSting.BindUObject(this, &AUC_Player::StartBossSting);
 		BossEventSubsystem->OnBossHealthChanged.AddUObject(PlayerHUD, &UPlayerHUDBase::ChangeBossHealth);
 		BossEventSubsystem->OnBossDied.AddUObject(PlayerHUD, &UPlayerHUDBase::BossDeathInfo);
+		BossEventSubsystem->OnBossDied.AddUObject(this, &AUC_Player::StopBossMusic);
 	}
 }
 // Called every frame
@@ -627,6 +622,34 @@ void AUC_Player::SpawnLevelUX()
 	else
 	{
 		UE_LOG(LogPlayer, Error, TEXT("LevelUX Niagara Component is not set!!!"));
+	}
+}
+
+void AUC_Player::StartBossSting()
+{
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlaySoundInterrupt(I->GetLibrary()->SFX_BossSting);
+	}
+}
+
+void AUC_Player::StartGameplayMusic(float NewFadeIn, float OldFadeOut)
+{
+	// Add more logic here if the gameplay music changes during a run.
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlayMusic(I->GetLibrary()->BGM_GameplaySong, NewFadeIn, OldFadeOut);
+	}
+}
+
+void AUC_Player::StartBossMusic(USoundBase* BossTheme, float NewFadeIn, float OldFadeOut)
+{
+	if (!IsValid(BossTheme)) return;
+
+	if (IAudioManagerInterface* I = Cast<IAudioManagerInterface>(GetWorld()->GetGameInstance()))
+	{
+		I->PlayMusic(BossTheme, NewFadeIn, OldFadeOut);
 	}
 }
 

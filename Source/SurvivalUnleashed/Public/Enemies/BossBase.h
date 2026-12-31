@@ -71,6 +71,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Boss|Loot")
 	TSubclassOf<ABossChest> BossChestClass;
 
+	// Plays on spawn
+	UPROPERTY(EditDefaultsOnly, Category = "Boss|Music")
+	TObjectPtr<USoundBase> BossTheme;
+
 	bool IsFightActive() const { return bFightActive; }
 
 	// Reset attack timers here: pooled bosses are reused

@@ -98,6 +98,22 @@ public:
 	FOnResume OnResume;
 
 	UFUNCTION() void SpawnLevelUX();
+
+	UFUNCTION(BlueprintCallable, Category = "Sting")
+	void StartBossSting();
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void StartGameplayMusic(float NewFadeIn = 0.f, float OldFadeOut = 1.f);
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	inline void StopBossMusic() { StartGameplayMusic(BossMusicFadeInTime, BossMusicFadeOutTime); }
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void StartBossMusic(USoundBase* BossTheme, float NewFadeIn = 0.f, float OldFadeOut = 1.f);
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	inline void PlayBossMusic(USoundBase* BossTheme) { StartBossMusic(BossTheme, BossMusicFadeInTime, BossMusicFadeOutTime); }
+
 protected:
 	UPROPERTY(Category = Character, VisibleAnywhere)
 	class USpringArmComponent* SpringArm;
@@ -138,6 +154,13 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "LevelUpUX")
 	class UNiagaraSystem* NiagaraLevelComponent;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Music")
+	float BossMusicFadeInTime = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Music")
+	float BossMusicFadeOutTime = 1.f;
+
 
 private:
 	TMap<EWeaponCategory, int32> StartingWeapons;
